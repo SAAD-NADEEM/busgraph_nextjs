@@ -51,6 +51,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [searchKey, setSearchKey] = useState(0);
   const [mapTheme, setMapTheme] = useState<"dark" | "streets">("dark");
+  const isDark = mapTheme === "dark";
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [commuteState, setCommuteState] = useState<CommuteDemoState | null>(null);
   const mapRef = useRef<any>(null);
@@ -76,12 +77,21 @@ export default function HomePage() {
     });
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      if (isDark) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    }
+  }, [isDark]);
+
   const activeSpottings = commuteState ? getActiveBusSpottings(commuteState) : [];
   const activeBoarding = commuteState?.activeBoarding ?? null;
 
   const selectedOption =
     options.find((o) => o.id === selectedOptionId) || options[0] || null;
-  const isDark = mapTheme === "dark";
 
   const handleOpenMenuTab = (tab: MenuTab = "legend") => {
     setMenuTab(tab);
@@ -310,12 +320,11 @@ export default function HomePage() {
 
   /** Renders first/last-mile mode as walk (<=1.8km) or rickshaw/chingchi feeder (>1.8km). */
   const renderAccessMode = (distM: number, durationSec?: number) => {
-    const strongColor = isDark ? "#f8fafc" : "#0f172a";
     if (distM <= FEEDER_THRESHOLD_M) {
       return (
         <>
           Walk{" "}
-          <strong style={{ color: strongColor }}>
+          <strong style={{ color: "var(--foreground)" }}>
             {fmtWalk(distM, durationSec)}
           </strong>
         </>
@@ -325,10 +334,10 @@ export default function HomePage() {
     return (
       <>
         Feeder / Rickshaw or Walk{" "}
-        <strong style={{ color: isDark ? "#fdba74" : "#c2410c" }}>
+        <strong style={{ color: "var(--foreground)" }}>
           ~{rickshawMins} mins rickshaw ({fmtDist(distM)})
         </strong>{" "}
-        <span style={{ fontSize: "11px", color: isDark ? "#94a3b8" : "#64748b" }}>
+        <span style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
           (or {fmtWalk(distM, durationSec)} walk)
         </span>
       </>
@@ -388,10 +397,10 @@ export default function HomePage() {
           width: 44,
           height: 44,
           borderRadius: "50%",
-          background: isDark ? "#1e293b" : "white",
-          color: isDark ? "#f8fafc" : "#1e293b",
-          border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
-          boxShadow: "0 2px 12px rgba(0,0,0,0.3)",
+          background: "var(--card)",
+          color: "var(--foreground)",
+          border: "1px solid var(--border)",
+          boxShadow: "0 2px 12px rgba(0,0,0,0.25)",
           cursor: "pointer",
           display: "flex",
           alignItems: "center",
@@ -414,10 +423,10 @@ export default function HomePage() {
           width: 44,
           height: 44,
           borderRadius: "50%",
-          background: isDark ? "#1e293b" : "white",
-          color: isDark ? "#f8fafc" : "#1e293b",
-          border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
-          boxShadow: "0 2px 12px rgba(0,0,0,0.22)",
+          background: "var(--card)",
+          color: "var(--foreground)",
+          border: "1px solid var(--border)",
+          boxShadow: "0 2px 12px rgba(0,0,0,0.25)",
           cursor: "pointer",
           display: "flex",
           alignItems: "center",
@@ -462,13 +471,13 @@ export default function HomePage() {
             top: 20,
             left: "50%",
             transform: "translateX(-50%)",
-            background: isDark ? "rgba(15, 23, 42, 0.95)" : "rgba(255, 255, 255, 0.95)",
+            background: "var(--card)",
             backdropFilter: "blur(12px)",
-            color: isDark ? "#f8fafc" : "#0f172a",
-            border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
+            color: "var(--foreground)",
+            border: "1px solid var(--border)",
             padding: "12px 16px",
             borderRadius: "14px",
-            boxShadow: isDark ? "0 10px 40px rgba(0,0,0,0.6)" : "0 4px 24px rgba(0,0,0,0.18)",
+            boxShadow: "0 10px 40px rgba(0,0,0,0.4)",
             display: "flex",
             flexDirection: "column",
             gap: "8px",
@@ -506,9 +515,9 @@ export default function HomePage() {
               }}
               title="Expand panel"
               style={{
-                background: isDark ? "#1e293b" : "#f1f5f9",
-                border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
-                color: isDark ? "#94a3b8" : "#475569",
+                background: "var(--secondary)",
+                border: "1px solid var(--border)",
+                color: "var(--muted-foreground)",
                 padding: "6px",
                 borderRadius: "6px",
                 cursor: "pointer",
@@ -534,14 +543,14 @@ export default function HomePage() {
                 flexWrap: "wrap",
               }}
             >
-              <span style={{ fontWeight: 600, color: isDark ? "#93c5fd" : "#1d4ed8" }}>
+              <span style={{ fontWeight: 600, color: "var(--foreground)" }}>
                 {selectedOption.type === "direct"
                   ? `Bus ${selectedOption.legs[0].routeId}`
                   : `${selectedOption.legs[0].routeId} ➔ ${selectedOption.legs[1].routeId}`}
               </span>
 
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: "11px", color: isDark ? "#94a3b8" : "#64748b" }}>
+                <span style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
                   {fmtDist(selectedOption.totalBusDistanceM)} bus • {fmtDist(selectedOption.totalWalkDistanceM)} {selectedOption.needsFeeder ? "feeder/walk" : "walk"}
                 </span>
 
@@ -549,20 +558,9 @@ export default function HomePage() {
                   <span
                     style={{
                       fontSize: 10,
-                      background: selectedOption.needsFeeder
-                        ? isDark
-                          ? "#431407"
-                          : "#ffedd5"
-                        : isDark
-                        ? "#451a03"
-                        : "#fef3c7",
-                      color: selectedOption.needsFeeder
-                        ? isDark
-                          ? "#fdba74"
-                          : "#c2410c"
-                        : isDark
-                        ? "#fbbf24"
-                        : "#b45309",
+                      background: "var(--muted)",
+                      color: "var(--foreground)",
+                      border: "1px solid var(--border)",
                       padding: "2px 6px",
                       borderRadius: 4,
                       fontWeight: 700,
@@ -577,7 +575,7 @@ export default function HomePage() {
             <div
               style={{
                 fontSize: "12px",
-                color: isDark ? "#94a3b8" : "#64748b",
+                color: "var(--muted-foreground)",
               }}
             >
               {originName || destName
@@ -595,15 +593,13 @@ export default function HomePage() {
           top: 20,
           left: "50%",
           transform: "translateX(-50%)",
-          background: isDark ? "rgba(15, 23, 42, 0.95)" : "white",
+          background: "var(--card)",
           backdropFilter: "blur(12px)",
-          color: isDark ? "#f8fafc" : "#0f172a",
+          color: "var(--card-foreground)",
           padding: "16px",
           borderRadius: "14px",
-          boxShadow: isDark
-            ? "0 10px 40px rgba(0,0,0,0.6)"
-            : "0 4px 24px rgba(0,0,0,0.18)",
-          border: isDark ? "1px solid #1e293b" : "1px solid #e2e8f0",
+          boxShadow: "0 10px 40px rgba(0,0,0,0.4)",
+          border: "1px solid var(--border)",
           display: isCollapsed ? "none" : "flex",
           flexDirection: "column",
           gap: "10px",
@@ -629,7 +625,7 @@ export default function HomePage() {
               gap: 8,
               fontWeight: 700,
               fontSize: "14px",
-              color: isDark ? "#f8fafc" : "#0f172a",
+              color: "var(--foreground)",
             }}
           >
             <img
@@ -646,9 +642,9 @@ export default function HomePage() {
             onClick={() => setIsCollapsed(true)}
             title="Collapse panel"
             style={{
-              background: isDark ? "#1e293b" : "#f1f5f9",
-              border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
-              color: isDark ? "#94a3b8" : "#475569",
+              background: "var(--secondary)",
+              border: "1px solid var(--border)",
+              color: "var(--muted-foreground)",
               padding: "6px",
               borderRadius: "6px",
               cursor: "pointer",
@@ -704,8 +700,8 @@ export default function HomePage() {
             style={{
               padding: "10px",
               borderRadius: "8px",
-              background: "#2563eb",
-              color: "white",
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
               border: "none",
               cursor: "pointer",
               fontWeight: 600,
@@ -722,8 +718,8 @@ export default function HomePage() {
                 padding: "7px 10px",
                 borderRadius: "8px",
                 background: "transparent",
-                color: isDark ? "#94a3b8" : "#6b7280",
-                border: isDark ? "1px solid #334155" : "1px solid #d1d5db",
+                color: "var(--muted-foreground)",
+                border: "1px solid var(--border)",
                 cursor: "pointer",
                 fontWeight: 500,
                 fontSize: "12px",
@@ -738,7 +734,7 @@ export default function HomePage() {
           )}
 
           {error && (
-            <p style={{ color: "#ef4444", fontSize: "13px", margin: 0 }}>{error}</p>
+            <p style={{ color: "var(--destructive)", fontSize: "13px", margin: 0 }}>{error}</p>
           )}
 
           {/* ── Multiple Route Options Selector ─────────────────────── */}
@@ -748,7 +744,7 @@ export default function HomePage() {
                 style={{
                   fontSize: 12,
                   fontWeight: 700,
-                  color: isDark ? "#94a3b8" : "#4b5563",
+                  color: "var(--muted-foreground)",
                   textTransform: "uppercase",
                   letterSpacing: "0.5px",
                 }}
@@ -762,7 +758,6 @@ export default function HomePage() {
                   overflowX: "auto",
                   paddingBottom: 4,
                   scrollbarWidth: "thin",
-                  scrollbarColor: isDark ? "#334155 transparent" : "#cbd5e1 transparent",
                 }}
               >
                 {options.map((opt, idx) => {
@@ -777,17 +772,11 @@ export default function HomePage() {
                         padding: "8px 10px",
                         borderRadius: 8,
                         border: isSelected
-                          ? "2px solid #3b82f6"
-                          : isDark
-                          ? "1px solid #334155"
-                          : "1px solid #e5e7eb",
+                          ? "2px solid var(--foreground)"
+                          : "1px solid var(--border)",
                         background: isSelected
-                          ? isDark
-                            ? "#1e3a8a"
-                            : "#eff6ff"
-                          : isDark
-                          ? "#1e293b"
-                          : "#f9fafb",
+                          ? "var(--secondary)"
+                          : "var(--card)",
                         cursor: "pointer",
                         textAlign: "left",
                         minWidth: 110,
@@ -802,12 +791,8 @@ export default function HomePage() {
                           justifyContent: "space-between",
                           gap: 4,
                           color: isSelected
-                            ? isDark
-                              ? "#93c5fd"
-                              : "#1a73e8"
-                            : isDark
-                            ? "#94a3b8"
-                            : "#374151",
+                            ? "var(--foreground)"
+                            : "var(--muted-foreground)",
                         }}
                       >
                         <span>Option {idx + 1}</span>
@@ -815,20 +800,9 @@ export default function HomePage() {
                           <span
                             style={{
                               fontSize: 9,
-                              background: opt.needsFeeder
-                                ? isDark
-                                  ? "#431407"
-                                  : "#ffedd5"
-                                : isDark
-                                ? "#451a03"
-                                : "#fef3c7",
-                              color: opt.needsFeeder
-                                ? isDark
-                                  ? "#fdba74"
-                                  : "#c2410c"
-                                : isDark
-                                ? "#fbbf24"
-                                : "#b45309",
+                              background: "var(--muted)",
+                              color: "var(--foreground)",
+                              border: "1px solid var(--border)",
                               padding: "1px 5px",
                               borderRadius: 4,
                               fontWeight: 700,
@@ -842,7 +816,7 @@ export default function HomePage() {
                         style={{
                           fontSize: 12,
                           fontWeight: 600,
-                          color: isDark ? "#f8fafc" : "#111827",
+                          color: "var(--foreground)",
                           marginTop: 2,
                         }}
                       >
@@ -853,7 +827,7 @@ export default function HomePage() {
                       <div
                         style={{
                           fontSize: 10,
-                          color: isDark ? "#94a3b8" : "#6b7280",
+                          color: "var(--muted-foreground)",
                           marginTop: 2,
                         }}
                       >
@@ -876,15 +850,14 @@ export default function HomePage() {
                 style={{
                   marginTop: "4px",
                   padding: "14px",
-                  background: isDark ? "#0b1329" : "#f8fafc",
+                  background: "var(--secondary)",
                   borderRadius: "10px",
                   fontSize: "13px",
                   lineHeight: "1.6",
-                  border: isDark ? "1px solid #1e293b" : "1px solid #e2e8f0",
+                  border: "1px solid var(--border)",
                   maxHeight: "50vh",
                   overflowY: "auto",
                   scrollbarWidth: "thin",
-                  scrollbarColor: isDark ? "#334155 transparent" : "#cbd5e1 transparent",
                 }}
               >
                 {/* Option Header */}
@@ -893,7 +866,7 @@ export default function HomePage() {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    borderBottom: isDark ? "1px solid #1e293b" : "1px solid #e2e8f0",
+                    borderBottom: "1px solid var(--border)",
                     paddingBottom: 8,
                     marginBottom: 10,
                   }}
@@ -901,7 +874,7 @@ export default function HomePage() {
                   <span
                     style={{
                       fontWeight: 700,
-                      color: isDark ? "#f8fafc" : "#1e293b",
+                      color: "var(--foreground)",
                       fontSize: "14px",
                     }}
                   >
@@ -910,22 +883,9 @@ export default function HomePage() {
                   <span
                     style={{
                       fontSize: 11,
-                      background:
-                        selectedOption.type === "direct"
-                          ? isDark
-                            ? "#064e3b"
-                            : "#dcfce7"
-                          : isDark
-                          ? "#3b0764"
-                          : "#f3e8ff",
-                      color:
-                        selectedOption.type === "direct"
-                          ? isDark
-                            ? "#6ee7b7"
-                            : "#166534"
-                          : isDark
-                          ? "#d8b4fe"
-                          : "#6b21a8",
+                      background: "var(--muted)",
+                      color: "var(--foreground)",
+                      border: "1px solid var(--border)",
                       padding: "2px 8px",
                       borderRadius: 12,
                       fontWeight: 600,
@@ -936,7 +896,7 @@ export default function HomePage() {
                 </div>
 
                 {/* Step 1: First-mile leg (walk or feeder) with explicit stop name */}
-                <div style={{ padding: "6px 0", color: isDark ? "#cbd5e1" : "#334155" }}>
+                <div style={{ padding: "6px 0", color: "var(--muted-foreground)" }}>
                   {renderAccessMode(
                     walkStartLeg?.distanceM ?? selectedOption.walkToStart.distanceM,
                     walkStartLeg?.durationSec
@@ -944,7 +904,7 @@ export default function HomePage() {
                   <div
                     style={{
                       fontSize: "12px",
-                      color: isDark ? "#2dd4bf" : "#0f766e",
+                      color: "var(--foreground)",
                       fontWeight: 600,
                       marginTop: 2,
                       paddingLeft: "18px",
@@ -966,9 +926,9 @@ export default function HomePage() {
                       <div
                         style={{
                           padding: "8px 10px",
-                          background: isDark ? "#1e293b" : "white",
+                          background: "var(--card)",
                           borderRadius: "8px",
-                          border: isDark ? "1px solid #334155" : "none",
+                          border: "1px solid var(--border)",
                           borderLeftWidth: "4px",
                           borderLeftStyle: "solid",
                           borderLeftColor: legColor,
@@ -979,24 +939,24 @@ export default function HomePage() {
                         <div style={{ fontWeight: 700, color: legColor, fontSize: "13px" }}>
                           Ride {leg.routeId} ({fmtDist(leg.rideDistanceM)})
                         </div>
-                        <div style={{ fontSize: "11px", color: isDark ? "#94a3b8" : "#64748b" }}>
+                        <div style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
                           {leg.routeName}
                         </div>
                         <div
                           style={{
                             fontSize: "12px",
-                            color: isDark ? "#cbd5e1" : "#475569",
+                            color: "var(--muted-foreground)",
                             marginTop: "4px",
                           }}
                         >
                           • Board at:{" "}
-                          <strong style={{ color: isDark ? "#f8fafc" : "#1e293b" }}>
+                          <strong style={{ color: "var(--foreground)" }}>
                             {leg.boardStopName}
                           </strong>
                         </div>
-                        <div style={{ fontSize: "12px", color: isDark ? "#cbd5e1" : "#475569" }}>
+                        <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
                           • Alight at:{" "}
-                          <strong style={{ color: isDark ? "#f8fafc" : "#1e293b" }}>
+                          <strong style={{ color: "var(--foreground)" }}>
                             {leg.alightStopName}
                           </strong>
                         </div>
@@ -1008,11 +968,11 @@ export default function HomePage() {
                           style={{
                             margin: "8px 0",
                             padding: "8px 10px",
-                            background: isDark ? "#291e0a" : "#fef3c7",
-                            border: isDark ? "1px solid #78350f" : "1px solid #fde68a",
+                            background: "var(--muted)",
+                            border: "1px solid var(--border)",
                             borderRadius: "8px",
                             fontSize: "12px",
-                            color: isDark ? "#fef08a" : "#92400e",
+                            color: "var(--foreground)",
                           }}
                         >
                           <div
@@ -1048,13 +1008,13 @@ export default function HomePage() {
                 })}
 
                 {/* Step Last: Last-mile leg (walk or feeder) with explicit ending stop */}
-                <div style={{ padding: "6px 0", color: isDark ? "#cbd5e1" : "#334155" }}>
+                <div style={{ padding: "6px 0", color: "var(--muted-foreground)" }}>
                   {renderAccessMode(
                     walkEndLeg?.distanceM ?? selectedOption.walkFromEnd.distanceM,
                     walkEndLeg?.durationSec
                   )}{" "}
                   from{" "}
-                  <strong style={{ color: isDark ? "#f8fafc" : "#0f172a" }}>
+                  <strong style={{ color: "var(--foreground)" }}>
                     {selectedOption.legs[selectedOption.legs.length - 1].alightStopName}
                   </strong>{" "}
                   to your final destination
@@ -1065,22 +1025,22 @@ export default function HomePage() {
                   style={{
                     marginTop: "10px",
                     paddingTop: "8px",
-                    borderTop: isDark ? "1px dashed #334155" : "1px dashed #cbd5e1",
+                    borderTop: "1px dashed var(--border)",
                     fontSize: "11px",
-                    color: isDark ? "#94a3b8" : "#64748b",
+                    color: "var(--muted-foreground)",
                     display: "flex",
                     justifyContent: "space-between",
                   }}
                 >
                   <span>
                     Total Walking:{" "}
-                    <strong style={{ color: isDark ? "#f8fafc" : "#1e293b" }}>
+                    <strong style={{ color: "var(--foreground)" }}>
                       {fmtDist(selectedOption.totalWalkDistanceM)}
                     </strong>
                   </span>
                   <span>
                     Total Bus Ride:{" "}
-                    <strong style={{ color: isDark ? "#f8fafc" : "#1e293b" }}>
+                    <strong style={{ color: "var(--foreground)" }}>
                       {fmtDist(selectedOption.totalBusDistanceM)}
                     </strong>
                   </span>
@@ -1096,8 +1056,8 @@ export default function HomePage() {
                     padding: "8px 10px",
                     borderRadius: "8px",
                     border: "none",
-                    background: activeBoarding ? "#059669" : "#2563eb",
-                    color: "white",
+                    background: "var(--primary)",
+                    color: "var(--primary-foreground)",
                     fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
@@ -1120,9 +1080,9 @@ export default function HomePage() {
                     width: "100%",
                     padding: "7px 10px",
                     borderRadius: "8px",
-                    border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
-                    background: isDark ? "#0f172a" : "#ffffff",
-                    color: isDark ? "#cbd5e1" : "#334155",
+                    border: "1px solid var(--border)",
+                    background: "var(--card)",
+                    color: "var(--foreground)",
                     fontSize: "11px",
                     fontWeight: 700,
                     cursor: "pointer",

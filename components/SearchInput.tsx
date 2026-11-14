@@ -91,9 +91,9 @@ export default function SearchInput({
           width: "100%",
           padding: "10px 32px 10px 10px",
           borderRadius: "8px",
-          border: dark ? "1px solid #334155" : "1px solid #ddd",
-          background: dark ? "#1e293b" : "white",
-          color: dark ? "#f8fafc" : "#111827",
+          border: "1px solid var(--border)",
+          background: "var(--secondary)",
+          color: "var(--foreground)",
           boxSizing: "border-box",
           fontSize: "14px",
           outline: "none",
@@ -108,7 +108,7 @@ export default function SearchInput({
             top: "50%",
             transform: "translateY(-50%)",
             fontSize: "11px",
-            color: dark ? "#94a3b8" : "#888",
+            color: "var(--muted-foreground)",
           }}
         >
           Searching...
@@ -126,7 +126,7 @@ export default function SearchInput({
             transform: "translateY(-50%)",
             background: "none",
             border: "none",
-            color: dark ? "#94a3b8" : "#999",
+            color: "var(--muted-foreground)",
             cursor: "pointer",
             fontSize: "14px",
             padding: "2px 6px",
@@ -148,18 +148,17 @@ export default function SearchInput({
             top: "100%",
             left: 0,
             right: 0,
-            background: dark ? "#1e293b" : "white",
-            border: dark ? "1px solid #334155" : "1px solid #ddd",
+            background: "var(--popover)",
+            border: "1px solid var(--border)",
             borderRadius: "8px",
             marginTop: "4px",
             listStyle: "none",
             padding: 0,
             zIndex: 9999,
-            boxShadow: dark ? "0 8px 24px rgba(0,0,0,0.5)" : "0 4px 12px rgba(0,0,0,0.15)",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
             maxHeight: "220px",
             overflowY: "auto",
             scrollbarWidth: "thin",
-            scrollbarColor: dark ? "#334155 transparent" : "#cbd5e1 transparent",
           }}
         >
           {suggestions.length > 0
@@ -170,21 +169,21 @@ export default function SearchInput({
                   style={{
                     padding: "9px 12px",
                     cursor: "pointer",
-                    borderBottom: dark ? "1px solid #334155" : "1px solid #f0f0f0",
+                    borderBottom: "1px solid var(--border)",
                     textAlign: "left",
-                    background: dark ? "#1e293b" : "white",
+                    background: "var(--popover)",
                   }}
                   onMouseEnter={(e) =>
-                    (e.currentTarget.style.background = dark ? "#334155" : "#f5f5f5")
+                    (e.currentTarget.style.background = "var(--secondary)")
                   }
                   onMouseLeave={(e) =>
-                    (e.currentTarget.style.background = dark ? "#1e293b" : "white")
+                    (e.currentTarget.style.background = "var(--popover)")
                   }
                 >
                   <div
                     style={{
                       fontSize: "13px",
-                      color: dark ? "#f8fafc" : "#1f2937",
+                      color: "var(--popover-foreground)",
                       lineHeight: "1.4",
                     }}
                   >
@@ -197,7 +196,7 @@ export default function SearchInput({
                   style={{
                     padding: "10px 12px",
                     fontSize: "13px",
-                    color: dark ? "#94a3b8" : "#999",
+                    color: "var(--muted-foreground)",
                   }}
                 >
                   No results found for Karachi
