@@ -7,7 +7,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { getRouteColor } from "@/lib/routeColors";
 import {
   computeDashboardMetrics,
   DashboardTimeframe,
@@ -37,7 +36,6 @@ export function StudentDashboardView({
   profile,
   trips,
   onOpenRewards,
-  dark = true,
 }: StudentDashboardViewProps) {
   const [timeframe, setTimeframe] = useState<DashboardTimeframe>("month");
 
@@ -55,36 +53,26 @@ export function StudentDashboardView({
   const cashValuePkr = Math.round(coinBalance * COIN_VALUE_PKR);
   const thresholdPkr = Math.round(CASHOUT_THRESHOLD_COINS * COIN_VALUE_PKR);
 
-  const cardBg = dark ? "#0f172a" : "#f8fafc";
-  const innerBg = dark ? "#1e293b" : "#ffffff";
-  const borderCol = dark ? "#334155" : "#e2e8f0";
-  const textPrimary = dark ? "#f8fafc" : "#0f172a";
-  const textSecondary = dark ? "#94a3b8" : "#64748b";
-
   const kpiCards = [
     {
       label: "Money Spent",
       value: `Rs. ${metrics.totalFarePkr.toLocaleString()}`,
       sub: `${metrics.tripCount} verified bus ride${metrics.tripCount === 1 ? "" : "s"}`,
-      accent: dark ? "#60a5fa" : "#2563eb",
     },
     {
       label: "Saved vs Ride-Hail",
       value: `Rs. ${metrics.totalSavingsPkr.toLocaleString()}`,
       sub: `vs Rs. ${metrics.totalRideHailPkr.toLocaleString()} ride-hail`,
-      accent: dark ? "#34d399" : "#059669",
     },
     {
       label: "Bus Distance",
       value: `${metrics.totalBusKm.toFixed(2)} km`,
       sub: "Rapid & EV transit legs",
-      accent: dark ? "#c084fc" : "#9333ea",
     },
     {
       label: "Walked",
       value: `${metrics.totalWalkKm.toFixed(2)} km`,
       sub: "First & last-mile steps",
-      accent: dark ? "#38bdf8" : "#0284c7",
     },
   ];
 
@@ -93,10 +81,12 @@ export function StudentDashboardView({
       style={{
         overflowY: "auto",
         flex: 1,
-        padding: "14px 16px",
+        padding: "16px 18px",
         display: "flex",
         flexDirection: "column",
-        gap: 14,
+        gap: 16,
+        background: "var(--background)",
+        color: "var(--foreground)",
       }}
     >
       {/* ── Timeframe Filter Pills ────────────────────────── */}
@@ -107,8 +97,8 @@ export function StudentDashboardView({
           gap: 6,
           padding: "4px",
           borderRadius: "10px",
-          background: cardBg,
-          border: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          border: "1px solid var(--border)",
         }}
       >
         {TIMEFRAME_OPTIONS.map((opt) => {
@@ -121,12 +111,13 @@ export function StudentDashboardView({
               style={{
                 padding: "6px 8px",
                 borderRadius: "7px",
-                border: "none",
-                background: active ? "#2563eb" : "transparent",
-                color: active ? "white" : textSecondary,
+                border: active ? "1px solid var(--border)" : "1px solid transparent",
+                background: active ? "var(--secondary)" : "transparent",
+                color: active ? "var(--foreground)" : "var(--muted-foreground)",
                 fontSize: "12px",
-                fontWeight: active ? 700 : 600,
+                fontWeight: active ? 700 : 500,
                 cursor: "pointer",
+                transition: "all 0.15s ease",
               }}
             >
               {opt.label}
@@ -147,16 +138,16 @@ export function StudentDashboardView({
           <div
             key={kpi.label}
             style={{
-              padding: "11px 12px",
+              padding: "12px 14px",
               borderRadius: "11px",
-              background: cardBg,
-              border: `1px solid ${borderCol}`,
+              background: "var(--card)",
+              border: "1px solid var(--border)",
             }}
           >
             <div
               style={{
                 fontSize: "11px",
-                color: textSecondary,
+                color: "var(--muted-foreground)",
                 fontWeight: 600,
               }}
             >
@@ -164,9 +155,9 @@ export function StudentDashboardView({
             </div>
             <div
               style={{
-                fontSize: "17px",
+                fontSize: "18px",
                 fontWeight: 800,
-                color: kpi.accent,
+                color: "var(--foreground)",
                 marginTop: 4,
               }}
             >
@@ -175,7 +166,7 @@ export function StudentDashboardView({
             <div
               style={{
                 fontSize: "10px",
-                color: textSecondary,
+                color: "var(--muted-foreground)",
                 marginTop: 2,
               }}
             >
@@ -188,12 +179,10 @@ export function StudentDashboardView({
       {/* ── Commute Rewards Widget (Coins + Cashout Progress) */}
       <div
         style={{
-          padding: "13px",
+          padding: "14px",
           borderRadius: "12px",
-          background: dark
-            ? "linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(16, 185, 129, 0.08))"
-            : "linear-gradient(135deg, #fffbeb, #ecfdf5)",
-          border: dark ? "1px solid rgba(245, 158, 11, 0.35)" : "1px solid #fde68a",
+          background: "var(--card)",
+          border: "1px solid var(--border)",
         }}
       >
         <div
@@ -204,23 +193,24 @@ export function StudentDashboardView({
           }}
         >
           <div>
-            <div style={{ fontSize: "11px", fontWeight: 700, color: dark ? "#fbbf24" : "#b45309" }}>
+            <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--muted-foreground)" }}>
               COMMUTE REWARDS BALANCE
             </div>
-            <div style={{ fontSize: "20px", fontWeight: 800, color: textPrimary, marginTop: 2 }}>
+            <div style={{ fontSize: "20px", fontWeight: 800, color: "var(--foreground)", marginTop: 2 }}>
               {coinBalance} Coins{" "}
-              <span style={{ fontSize: "12px", fontWeight: 600, color: textSecondary }}>
+              <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--muted-foreground)" }}>
                 (≈ Rs. {cashValuePkr})
               </span>
             </div>
           </div>
           <div
             style={{
-              fontSize: "12px",
+              fontSize: "11px",
               fontWeight: 800,
-              color: dark ? "#34d399" : "#047857",
-              background: dark ? "rgba(16, 185, 129, 0.16)" : "#d1fae5",
-              padding: "4px 9px",
+              color: "var(--foreground)",
+              background: "var(--muted)",
+              border: "1px solid var(--border)",
+              padding: "3px 9px",
               borderRadius: "999px",
             }}
           >
@@ -232,9 +222,9 @@ export function StudentDashboardView({
         <div
           style={{
             marginTop: 10,
-            height: "8px",
+            height: "7px",
             borderRadius: "999px",
-            background: dark ? "#1e293b" : "#e2e8f0",
+            background: "var(--muted)",
             overflow: "hidden",
           }}
         >
@@ -243,7 +233,7 @@ export function StudentDashboardView({
               width: `${progressPct}%`,
               height: "100%",
               borderRadius: "999px",
-              background: "linear-gradient(90deg, #f59e0b, #10b981)",
+              background: "var(--foreground)",
               transition: "width 0.3s ease",
             }}
           />
@@ -255,7 +245,7 @@ export function StudentDashboardView({
             display: "flex",
             justifyContent: "space-between",
             fontSize: "11px",
-            color: textSecondary,
+            color: "var(--muted-foreground)",
           }}
         >
           <span>
@@ -263,7 +253,7 @@ export function StudentDashboardView({
               ? `Ready to redeem Rs. ${thresholdPkr} via EasyPaisa!`
               : `${coinsRemaining} more coins for Rs. ${thresholdPkr} EasyPaisa cashout`}
           </span>
-          <span style={{ fontWeight: 700 }}>
+          <span style={{ fontWeight: 700, color: "var(--foreground)" }}>
             {coinBalance}/{CASHOUT_THRESHOLD_COINS}
           </span>
         </div>
@@ -275,16 +265,15 @@ export function StudentDashboardView({
             style={{
               marginTop: 10,
               width: "100%",
-              padding: "7px 10px",
+              padding: "8px 12px",
               borderRadius: "8px",
-              border: dark
-                ? "1px solid rgba(245, 158, 11, 0.4)"
-                : "1px solid #f59e0b",
-              background: dark ? "rgba(245, 158, 11, 0.16)" : "#fef3c7",
-              color: dark ? "#fbbf24" : "#92400e",
-              fontSize: "11px",
-              fontWeight: 700,
+              border: "1px solid var(--border)",
+              background: "var(--secondary)",
+              color: "var(--foreground)",
+              fontSize: "12px",
+              fontWeight: 600,
               cursor: "pointer",
+              transition: "all 0.15s ease",
             }}
           >
             Redeem Coins via EasyPaisa →
@@ -295,10 +284,10 @@ export function StudentDashboardView({
       {/* ── Carbon Footprint & Primary Line Card ────────────── */}
       <div
         style={{
-          padding: "13px",
+          padding: "14px",
           borderRadius: "12px",
-          background: cardBg,
-          border: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          border: "1px solid var(--border)",
           display: "flex",
           flexDirection: "column",
           gap: 10,
@@ -306,28 +295,29 @@ export function StudentDashboardView({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div style={{ fontSize: "11px", fontWeight: 700, color: textSecondary }}>
+            <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--muted-foreground)" }}>
               CARBON FOOTPRINT REDUCTION
             </div>
-            <div style={{ fontSize: "17px", fontWeight: 800, color: dark ? "#34d399" : "#059669", marginTop: 2 }}>
+            <div style={{ fontSize: "18px", fontWeight: 800, color: "var(--foreground)", marginTop: 2 }}>
               {metrics.totalCo2SavedKg.toFixed(2)} kg CO₂ saved
             </div>
           </div>
 
           {metrics.primaryBusLine && (
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: "10px", fontWeight: 600, color: textSecondary }}>
+              <div style={{ fontSize: "10px", fontWeight: 600, color: "var(--muted-foreground)" }}>
                 PRIMARY LINE
               </div>
               <span
                 style={{
                   display: "inline-block",
                   marginTop: 3,
-                  background: getRouteColor(metrics.primaryBusLine.routeId),
-                  color: "white",
-                  fontSize: "12px",
+                  background: "var(--secondary)",
+                  color: "var(--foreground)",
+                  border: "1px solid var(--border)",
+                  fontSize: "11px",
                   fontWeight: 800,
-                  padding: "3px 10px",
+                  padding: "2px 8px",
                   borderRadius: "999px",
                 }}
               >
@@ -343,18 +333,18 @@ export function StudentDashboardView({
             {metrics.routeBreakdown.map((rb) => (
               <div key={rb.routeId} style={{ fontSize: "11px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-                  <span style={{ fontWeight: 700, color: textPrimary }}>
+                  <span style={{ fontWeight: 700, color: "var(--foreground)" }}>
                     {rb.routeId}
                   </span>
-                  <span style={{ color: textSecondary }}>
+                  <span style={{ color: "var(--muted-foreground)" }}>
                     {rb.count} ride{rb.count === 1 ? "" : "s"} • {rb.totalKm} km
                   </span>
                 </div>
                 <div
                   style={{
-                    height: "6px",
+                    height: "5px",
                     borderRadius: "999px",
-                    background: innerBg,
+                    background: "var(--muted)",
                     overflow: "hidden",
                   }}
                 >
@@ -362,7 +352,7 @@ export function StudentDashboardView({
                     style={{
                       width: `${rb.sharePct}%`,
                       height: "100%",
-                      background: getRouteColor(rb.routeId),
+                      background: "var(--foreground)",
                       borderRadius: "999px",
                     }}
                   />
@@ -376,17 +366,17 @@ export function StudentDashboardView({
       {/* ── Most Frequent Stops / Transit Hubs ──────────────── */}
       <div
         style={{
-          padding: "13px",
+          padding: "14px",
           borderRadius: "12px",
-          background: cardBg,
-          border: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          border: "1px solid var(--border)",
         }}
       >
-        <div style={{ fontSize: "11px", fontWeight: 700, color: textSecondary, marginBottom: 8 }}>
+        <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--muted-foreground)", marginBottom: 8 }}>
           MOST FREQUENT STOPS &amp; HUBS
         </div>
         {metrics.topStops.length === 0 ? (
-          <div style={{ fontSize: "12px", color: textSecondary }}>
+          <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
             No trips in this timeframe yet.
           </div>
         ) : (
@@ -398,21 +388,21 @@ export function StudentDashboardView({
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  padding: "7px 9px",
+                  padding: "7px 10px",
                   borderRadius: "8px",
-                  background: innerBg,
+                  background: "var(--secondary)",
                   fontSize: "12px",
                 }}
               >
-                <span style={{ color: textPrimary, fontWeight: 600 }}>
-                  <span style={{ color: textSecondary, marginRight: 6 }}>#{idx + 1}</span>
+                <span style={{ color: "var(--foreground)", fontWeight: 600 }}>
+                  <span style={{ color: "var(--muted-foreground)", marginRight: 6 }}>#{idx + 1}</span>
                   {stop.stopName}
                 </span>
                 <span
                   style={{
                     fontSize: "11px",
                     fontWeight: 700,
-                    color: dark ? "#38bdf8" : "#0284c7",
+                    color: "var(--muted-foreground)",
                     flexShrink: 0,
                     marginLeft: 8,
                   }}
@@ -428,17 +418,17 @@ export function StudentDashboardView({
       {/* ── Recent Trips Log ──────────────────────────────── */}
       <div
         style={{
-          padding: "13px",
+          padding: "14px",
           borderRadius: "12px",
-          background: cardBg,
-          border: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          border: "1px solid var(--border)",
         }}
       >
-        <div style={{ fontSize: "11px", fontWeight: 700, color: textSecondary, marginBottom: 8 }}>
+        <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--muted-foreground)", marginBottom: 8 }}>
           RECENT VERIFIED COMMUTE TRIPS
         </div>
         {metrics.recentTrips.length === 0 ? (
-          <div style={{ fontSize: "12px", color: textSecondary }}>
+          <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
             No trips logged in this timeframe.
           </div>
         ) : (
@@ -447,19 +437,20 @@ export function StudentDashboardView({
               <div
                 key={trip._id}
                 style={{
-                  padding: "9px 10px",
+                  padding: "9px 11px",
                   borderRadius: "9px",
-                  background: innerBg,
-                  border: `1px solid ${borderCol}`,
+                  background: "var(--secondary)",
+                  border: "1px solid var(--border)",
                   fontSize: "11px",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span
                     style={{
-                      background: getRouteColor(trip.routeId),
-                      color: "white",
-                      fontWeight: 800,
+                      background: "var(--muted)",
+                      color: "var(--foreground)",
+                      border: "1px solid var(--border)",
+                      fontWeight: 700,
                       fontSize: "10px",
                       padding: "1px 7px",
                       borderRadius: "999px",
@@ -467,14 +458,14 @@ export function StudentDashboardView({
                   >
                     {trip.routeId}
                   </span>
-                  <span style={{ color: dark ? "#34d399" : "#059669", fontWeight: 700 }}>
+                  <span style={{ color: "var(--foreground)", fontWeight: 700 }}>
                     +{trip.coinsEarned} coins • Saved Rs. {trip.savingsPkr}
                   </span>
                 </div>
-                <div style={{ color: textPrimary, fontWeight: 600, marginTop: 4 }}>
+                <div style={{ color: "var(--foreground)", fontWeight: 600, marginTop: 4 }}>
                   {trip.boardStopName} ➔ {trip.alightStopName}
                 </div>
-                <div style={{ color: textSecondary, marginTop: 2 }}>
+                <div style={{ color: "var(--muted-foreground)", marginTop: 2 }}>
                   {trip.busDistanceKm} km bus • {trip.walkDistanceKm} km walk • {formatTimeAgo(trip.exitedAt)}
                 </div>
               </div>
@@ -501,42 +492,32 @@ export default function StudentDashboardSheet({
   profile,
   trips,
   onOpenRewards,
-  dark = true,
 }: StudentDashboardSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         showOverlay={false}
-        className={`w-88 sm:w-[440px] sm:max-w-md p-0 flex flex-col ${
-          dark
-            ? "bg-slate-950 border-l border-slate-800 text-slate-100"
-            : "bg-white text-slate-900"
-        }`}
+        className="!fixed !z-50 !inset-[10px] !h-auto !w-auto !max-w-none rounded-xl border border-border shadow-2xl flex flex-col bg-background text-foreground overflow-hidden sm:!inset-y-0 sm:!right-0 sm:!left-auto sm:!h-full sm:!w-1/4 sm:!min-w-[320px] sm:!max-w-none sm:!rounded-none sm:!border-0 sm:!border-l sm:!border-border"
       >
         <SheetHeader
-          className={`px-5 pt-5 pb-3 border-b ${
-            dark ? "border-slate-800" : "border-slate-200"
-          }`}
+          className="px-5 pt-5 pb-3 border-b border-border"
         >
           <SheetTitle
-            className={`text-base font-bold flex items-center gap-2 ${
-              dark ? "text-slate-100" : "text-slate-900"
-            }`}
+            className="text-base font-bold flex items-center gap-2 text-foreground"
           >
             Student Commute Dashboard
           </SheetTitle>
           <SheetDescription
-            className={`text-xs flex items-center gap-2 ${
-              dark ? "text-slate-400" : "text-slate-500"
-            }`}
+            className="text-xs flex items-center gap-2 text-muted-foreground"
           >
             <span>{profile?.displayName ?? "Student Commuter"}</span>
             {profile?.verifiedStudent && (
               <span
                 style={{
-                  background: dark ? "rgba(16, 185, 129, 0.16)" : "#d1fae5",
-                  color: dark ? "#34d399" : "#047857",
+                  background: "var(--muted)",
+                  color: "var(--foreground)",
+                  border: "1px solid var(--border)",
                   padding: "1px 6px",
                   borderRadius: "999px",
                   fontSize: "10px",
@@ -556,7 +537,6 @@ export default function StudentDashboardSheet({
             onOpenChange(false);
             onOpenRewards?.();
           }}
-          dark={dark}
         />
       </SheetContent>
     </Sheet>

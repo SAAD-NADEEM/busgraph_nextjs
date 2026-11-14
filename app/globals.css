@@ -123,9 +123,11 @@
     scrollbar-width: thin;
     scrollbar-color: #334155 transparent;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
   }

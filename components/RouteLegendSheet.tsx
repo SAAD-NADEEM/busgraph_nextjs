@@ -22,7 +22,6 @@ export function RouteLegendView({
   loading,
   visibleRouteIds,
   onToggleRoute,
-  dark = true,
 }: RouteLegendViewProps) {
   const uniqueRoutes = Array.from(
     new Map(routes.map((r) => [r.routeId.split("_")[0], r])).values()
@@ -37,16 +36,18 @@ export function RouteLegendView({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", background: "var(--background)", color: "var(--foreground)" }}>
       {/* Select all */}
       {uniqueRoutes.length > 0 && (
         <div
           style={{
-            padding: "10px 20px",
-            borderBottom: dark ? "1px solid #1e293b" : "1px solid #f3f4f6",
+            padding: "12px 20px",
+            borderBottom: "1px solid var(--border)",
             display: "flex",
             alignItems: "center",
             gap: 8,
+            background: "var(--card)",
+            flexShrink: 0,
           }}
         >
           <input
@@ -54,14 +55,14 @@ export function RouteLegendView({
             type="checkbox"
             checked={allChecked}
             onChange={(e) => handleToggleAll(e.target.checked)}
-            style={{ width: 15, height: 15, cursor: "pointer", accentColor: "#1a73e8" }}
+            style={{ width: 15, height: 15, cursor: "pointer", accentColor: "var(--foreground)" }}
           />
           <label
             htmlFor="legend-select-all"
             style={{
               fontSize: 13,
               fontWeight: 600,
-              color: dark ? "#e2e8f0" : "#374151",
+              color: "var(--foreground)",
               cursor: "pointer",
               userSelect: "none",
             }}
@@ -78,7 +79,7 @@ export function RouteLegendView({
             style={{
               padding: "20px",
               textAlign: "center",
-              color: dark ? "#64748b" : "#9ca3af",
+              color: "var(--muted-foreground)",
               fontSize: 13,
             }}
           >
@@ -91,7 +92,7 @@ export function RouteLegendView({
             style={{
               padding: "20px",
               textAlign: "center",
-              color: dark ? "#64748b" : "#9ca3af",
+              color: "var(--muted-foreground)",
               fontSize: 13,
             }}
           >
@@ -118,27 +119,18 @@ export function RouteLegendView({
                 cursor: "pointer",
                 userSelect: "none",
                 transition: "background 0.15s",
-                background: checked ? `${color}22` : "transparent",
-                borderLeft: checked ? `3px solid ${color}` : "3px solid transparent",
+                background: checked ? "var(--secondary)" : "transparent",
+                borderLeft: checked ? "3px solid var(--foreground)" : "3px solid transparent",
               }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = `${color}2a`)
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = checked ? `${color}22` : "transparent")
-              }
             >
-              {/* Color swatch */}
+              {/* Color swatch dot */}
               <span
                 style={{
                   flexShrink: 0,
-                  width: 12,
-                  height: 12,
+                  width: 10,
+                  height: 10,
                   borderRadius: "50%",
                   background: color,
-                  boxShadow: dark
-                    ? `0 0 0 2px #0f172a, 0 0 0 3px ${color}`
-                    : `0 0 0 2px white, 0 0 0 3px ${color}`,
                 }}
               />
 
@@ -148,8 +140,8 @@ export function RouteLegendView({
                   style={{
                     fontSize: 12,
                     fontWeight: 700,
-                    color,
-                    marginRight: 5,
+                    color: "var(--foreground)",
+                    marginRight: 6,
                   }}
                 >
                   {baseId}
@@ -157,7 +149,7 @@ export function RouteLegendView({
                 <span
                   style={{
                     fontSize: 12,
-                    color: dark ? "#cbd5e1" : "#374151",
+                    color: "var(--muted-foreground)",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -181,7 +173,7 @@ export function RouteLegendView({
                   width: 15,
                   height: 15,
                   cursor: "pointer",
-                  accentColor: color,
+                  accentColor: "var(--foreground)",
                 }}
               />
             </label>
@@ -202,10 +194,6 @@ interface RouteLegendSheetProps {
   dark?: boolean;
 }
 
-/**
- * Left-side sheet acting as the map legend.
- * Lists every bus route with its color swatch and a per-route checkbox.
- */
 export default function RouteLegendSheet({
   open,
   onOpenChange,
@@ -213,40 +201,23 @@ export default function RouteLegendSheet({
   loading,
   visibleRouteIds,
   onToggleRoute,
-  dark = true,
 }: RouteLegendSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         showOverlay={false}
-        className={`w-72 max-w-xs p-0 flex flex-col ${
-          dark ? "bg-slate-900 border-l border-slate-800 text-slate-100" : "bg-white"
-        }`}
+        className="!fixed !z-50 !inset-[10px] !h-auto !w-auto !max-w-none rounded-xl border border-border shadow-2xl flex flex-col bg-background text-foreground overflow-hidden sm:!inset-y-0 sm:!right-0 sm:!left-auto sm:!h-full sm:!w-1/4 sm:!min-w-[320px] sm:!max-w-none sm:!rounded-none sm:!border-0 sm:!border-l sm:!border-border"
       >
         <SheetHeader
-          className={`px-5 pt-5 pb-3 border-b ${
-            dark ? "border-slate-800" : "border-gray-100"
-          }`}
+          className="px-5 pt-5 pb-3 border-b border-border"
         >
           <SheetTitle
-            className={`text-base font-semibold flex items-center gap-2 ${
-              dark ? "text-slate-100" : "text-gray-800"
-            }`}
+            className="text-base font-semibold flex items-center gap-2 text-foreground"
           >
-            <span
-              style={{
-                display: "inline-block",
-                width: 14,
-                height: 14,
-                borderRadius: "50%",
-                background: "linear-gradient(135deg,#1a73e8,#0f9d58)",
-                flexShrink: 0,
-              }}
-            />
             Map Legend
           </SheetTitle>
-          <SheetDescription className={`text-xs ${dark ? "text-slate-400" : "text-gray-500"}`}>
+          <SheetDescription className="text-xs text-muted-foreground">
             Toggle bus routes visible on the map
           </SheetDescription>
         </SheetHeader>
@@ -256,7 +227,6 @@ export default function RouteLegendSheet({
           loading={loading}
           visibleRouteIds={visibleRouteIds}
           onToggleRoute={onToggleRoute}
-          dark={dark}
         />
       </SheetContent>
     </Sheet>

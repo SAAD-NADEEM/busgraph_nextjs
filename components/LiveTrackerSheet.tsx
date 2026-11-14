@@ -7,7 +7,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { getRouteColor } from "@/lib/routeColors";
 import { haversineDistance } from "@/lib/haversine";
 import { KARACHI_TRANSIT_STOPS } from "@/lib/stopResolver";
 import type { TransitOption } from "@/lib/routeMatcher";
@@ -60,7 +59,6 @@ export function LiveTrackerView({
   coinBalance,
   selectedOption,
   onFocusLocation,
-  dark = true,
 }: LiveTrackerViewProps) {
   const plannedFirstLeg = selectedOption?.legs[0] ?? null;
   const plannedLastLeg = selectedOption?.legs[selectedOption.legs.length - 1] ?? null;
@@ -192,39 +190,44 @@ export function LiveTrackerView({
     onFocusLocation(alightLat, alightLng);
   };
 
-  const cardBg = dark ? "#0f172a" : "#ffffff";
-  const subCardBg = dark ? "#1e293b" : "#f8fafc";
-  const borderCol = dark ? "#334155" : "#e2e8f0";
-  const textPrimary = dark ? "#f8fafc" : "#0f172a";
-  const textSecondary = dark ? "#94a3b8" : "#64748b";
-
   return (
-    <div style={{ overflowY: "auto", flex: 1, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
+    <div
+      style={{
+        overflowY: "auto",
+        flex: 1,
+        padding: "16px 18px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 16,
+        background: "var(--background)",
+        color: "var(--foreground)",
+      }}
+    >
       {/* ── Recent Completed Trip Receipt ───────────────────── */}
       {lastReceipt && !activeBoarding && (
         <div
           style={{
-            padding: "12px",
+            padding: "12px 14px",
             borderRadius: "10px",
-            background: dark ? "rgba(16, 185, 129, 0.12)" : "#ecfdf5",
-            border: dark ? "1px solid #065f46" : "1px solid #a7f3d0",
+            background: "var(--card)",
+            border: "1px solid var(--border)",
             fontSize: "12px",
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: 700, color: dark ? "#34d399" : "#047857" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontWeight: 700, color: "var(--foreground)" }}>
             <span>Trip Logged (+{lastReceipt.coinsEarned} Coins)</span>
             <button
               type="button"
               onClick={() => setLastReceipt(null)}
-              style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer" }}
+              style={{ background: "transparent", border: "none", color: "var(--muted-foreground)", cursor: "pointer" }}
             >
               ✕
             </button>
           </div>
-          <div style={{ marginTop: 6, color: textPrimary, fontWeight: 600 }}>
+          <div style={{ marginTop: 6, color: "var(--foreground)", fontWeight: 600 }}>
             {lastReceipt.trip.routeId}: {lastReceipt.trip.boardStopName} ➔ {lastReceipt.trip.alightStopName}
           </div>
-          <div style={{ marginTop: 6, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, color: textSecondary, fontSize: "11px" }}>
+          <div style={{ marginTop: 6, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, color: "var(--muted-foreground)", fontSize: "11px" }}>
             <span>Bus: <strong>{lastReceipt.trip.busDistanceKm} km</strong></span>
             <span>Fare: <strong>Rs. {lastReceipt.trip.farePkr}</strong></span>
             <span>Saved: <strong>Rs. {lastReceipt.trip.savingsPkr}</strong></span>
@@ -239,15 +242,16 @@ export function LiveTrackerView({
           style={{
             padding: "14px",
             borderRadius: "12px",
-            background: subCardBg,
-            border: `1px solid ${getRouteColor(activeBoarding.routeId)}`,
+            background: "var(--card)",
+            border: "1px solid var(--border)",
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span
               style={{
-                background: getRouteColor(activeBoarding.routeId),
-                color: "white",
+                background: "var(--muted)",
+                color: "var(--foreground)",
+                border: "1px solid var(--border)",
                 fontSize: "12px",
                 fontWeight: 800,
                 padding: "3px 10px",
@@ -261,24 +265,24 @@ export function LiveTrackerView({
                 fontFamily: "monospace",
                 fontWeight: 700,
                 fontSize: "13px",
-                color: dark ? "#4ade80" : "#15803d",
+                color: "var(--foreground)",
               }}
             >
               ● LIVE {elapsedLabel}
             </span>
           </div>
 
-          <div style={{ marginTop: 10, fontSize: "12px", color: textSecondary }}>
+          <div style={{ marginTop: 10, fontSize: "12px", color: "var(--muted-foreground)" }}>
             Boarded at:{" "}
-            <strong style={{ color: textPrimary }}>{activeBoarding.boardStopName}</strong>
+            <strong style={{ color: "var(--foreground)" }}>{activeBoarding.boardStopName}</strong>
           </div>
-          <div style={{ fontSize: "11px", color: dark ? "#38bdf8" : "#0284c7", marginTop: 2 }}>
+          <div style={{ fontSize: "11px", color: "var(--muted-foreground)", marginTop: 2 }}>
             ✓ Your live bus pin is broadcasting on the map
           </div>
 
           {/* Quick Crowd Level Update mid-ride */}
           <div style={{ marginTop: 12 }}>
-            <div style={{ fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 5 }}>
+            <div style={{ fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 5 }}>
               Update Crowd Level
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
@@ -296,9 +300,10 @@ export function LiveTrackerView({
                       fontSize: "11px",
                       fontWeight: 600,
                       cursor: "pointer",
-                      border: active ? `1px solid ${meta.color}` : `1px solid ${borderCol}`,
-                      background: active ? `${meta.color}22` : cardBg,
-                      color: active ? meta.color : textSecondary,
+                      border: active ? "1px solid var(--border)" : "1px solid transparent",
+                      background: active ? "var(--secondary)" : "var(--card)",
+                      color: active ? "var(--foreground)" : "var(--muted-foreground)",
+                      transition: "all 0.15s ease",
                     }}
                   >
                     {meta.short}
@@ -310,7 +315,7 @@ export function LiveTrackerView({
 
           {/* Exit Stop Selection */}
           <div style={{ marginTop: 12 }}>
-            <div style={{ fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 5 }}>
+            <div style={{ fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 5 }}>
               Select Exit Stop
             </div>
             <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
@@ -320,12 +325,12 @@ export function LiveTrackerView({
                   onClick={() => setExitSource("planned")}
                   style={{
                     fontSize: "11px",
-                    padding: "4px 8px",
+                    padding: "5px 10px",
                     borderRadius: "6px",
                     cursor: "pointer",
-                    border: `1px solid ${exitSource === "planned" ? "#3b82f6" : borderCol}`,
-                    background: exitSource === "planned" ? "#2563eb22" : cardBg,
-                    color: exitSource === "planned" ? "#60a5fa" : textSecondary,
+                    border: exitSource === "planned" ? "1px solid var(--border)" : "1px solid transparent",
+                    background: exitSource === "planned" ? "var(--secondary)" : "var(--card)",
+                    color: exitSource === "planned" ? "var(--foreground)" : "var(--muted-foreground)",
                   }}
                 >
                   Route Stop
@@ -336,12 +341,12 @@ export function LiveTrackerView({
                 onClick={() => setExitSource("stop")}
                 style={{
                   fontSize: "11px",
-                  padding: "4px 8px",
+                  padding: "5px 10px",
                   borderRadius: "6px",
                   cursor: "pointer",
-                  border: `1px solid ${exitSource === "stop" ? "#3b82f6" : borderCol}`,
-                  background: exitSource === "stop" ? "#2563eb22" : cardBg,
-                  color: exitSource === "stop" ? "#60a5fa" : textSecondary,
+                  border: exitSource === "stop" ? "1px solid var(--border)" : "1px solid transparent",
+                  background: exitSource === "stop" ? "var(--secondary)" : "var(--card)",
+                  color: exitSource === "stop" ? "var(--foreground)" : "var(--muted-foreground)",
                 }}
               >
                 Pick Stop
@@ -354,12 +359,12 @@ export function LiveTrackerView({
                 }}
                 style={{
                   fontSize: "11px",
-                  padding: "4px 8px",
+                  padding: "5px 10px",
                   borderRadius: "6px",
                   cursor: "pointer",
-                  border: `1px solid ${exitSource === "gps" ? "#3b82f6" : borderCol}`,
-                  background: exitSource === "gps" ? "#2563eb22" : cardBg,
-                  color: exitSource === "gps" ? "#60a5fa" : textSecondary,
+                  border: exitSource === "gps" ? "1px solid var(--border)" : "1px solid transparent",
+                  background: exitSource === "gps" ? "var(--secondary)" : "var(--card)",
+                  color: exitSource === "gps" ? "var(--foreground)" : "var(--muted-foreground)",
                 }}
               >
                 Use GPS
@@ -367,7 +372,7 @@ export function LiveTrackerView({
             </div>
 
             {exitSource === "planned" && activeBoarding.plannedAlightStopName && (
-              <div style={{ fontSize: "12px", padding: "8px", borderRadius: "8px", background: cardBg, border: `1px solid ${borderCol}`, color: textPrimary }}>
+              <div style={{ fontSize: "12px", padding: "8px 10px", borderRadius: "8px", background: "var(--secondary)", border: "1px solid var(--border)", color: "var(--foreground)" }}>
                 {activeBoarding.plannedAlightStopName}
               </div>
             )}
@@ -378,11 +383,11 @@ export function LiveTrackerView({
                 onChange={(e) => setExitHubIdx(Number(e.target.value))}
                 style={{
                   width: "100%",
-                  padding: "8px",
+                  padding: "8px 10px",
                   borderRadius: "8px",
-                  background: cardBg,
-                  color: textPrimary,
-                  border: `1px solid ${borderCol}`,
+                  background: "var(--secondary)",
+                  color: "var(--foreground)",
+                  border: "1px solid var(--border)",
                   fontSize: "12px",
                 }}
               >
@@ -395,7 +400,7 @@ export function LiveTrackerView({
             )}
 
             {exitSource === "gps" && (
-              <div style={{ fontSize: "11px", color: textSecondary }}>
+              <div style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
                 {gpsStatus || "Acquiring GPS..."}
               </div>
             )}
@@ -410,12 +415,13 @@ export function LiveTrackerView({
               width: "100%",
               padding: "10px 12px",
               borderRadius: "8px",
-              border: "none",
-              background: exitSource === "gps" && !gpsCoord ? "#475569" : "#ef4444",
-              color: "white",
+              border: "1px solid var(--border)",
+              background: exitSource === "gps" && !gpsCoord ? "var(--muted)" : "var(--secondary)",
+              color: "var(--foreground)",
               fontWeight: 700,
               fontSize: "13px",
               cursor: exitSource === "gps" && !gpsCoord ? "not-allowed" : "pointer",
+              transition: "all 0.15s ease",
             }}
           >
             I Exited Bus (+15 Coins)
@@ -427,15 +433,15 @@ export function LiveTrackerView({
           style={{
             padding: "14px",
             borderRadius: "12px",
-            background: subCardBg,
-            border: `1px solid ${borderCol}`,
+            background: "var(--card)",
+            border: "1px solid var(--border)",
           }}
         >
-          <div style={{ fontSize: "13px", fontWeight: 700, color: textPrimary, marginBottom: 10 }}>
+          <div style={{ fontSize: "13px", fontWeight: 700, color: "var(--foreground)", marginBottom: 10 }}>
             Board &amp; Spot a Live Bus
           </div>
 
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 4 }}>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 4 }}>
             Which Bus Route?
           </label>
           <select
@@ -443,11 +449,11 @@ export function LiveTrackerView({
             onChange={(e) => setRouteId(e.target.value)}
             style={{
               width: "100%",
-              padding: "8px",
+              padding: "8px 10px",
               borderRadius: "8px",
-              background: cardBg,
-              color: textPrimary,
-              border: `1px solid ${borderCol}`,
+              background: "var(--secondary)",
+              color: "var(--foreground)",
+              border: "1px solid var(--border)",
               fontSize: "13px",
               fontWeight: 600,
               marginBottom: 10,
@@ -460,7 +466,7 @@ export function LiveTrackerView({
             ))}
           </select>
 
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 4 }}>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 4 }}>
             Boarding Stop / Location
           </label>
           <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
@@ -470,12 +476,12 @@ export function LiveTrackerView({
                 onClick={() => setBoardSource("planned")}
                 style={{
                   fontSize: "11px",
-                  padding: "4px 8px",
+                  padding: "5px 10px",
                   borderRadius: "6px",
                   cursor: "pointer",
-                  border: `1px solid ${boardSource === "planned" ? "#3b82f6" : borderCol}`,
-                  background: boardSource === "planned" ? "#2563eb22" : cardBg,
-                  color: boardSource === "planned" ? "#60a5fa" : textSecondary,
+                  border: boardSource === "planned" ? "1px solid var(--border)" : "1px solid transparent",
+                  background: boardSource === "planned" ? "var(--secondary)" : "var(--card)",
+                  color: boardSource === "planned" ? "var(--foreground)" : "var(--muted-foreground)",
                 }}
               >
                 Planned Stop
@@ -486,12 +492,12 @@ export function LiveTrackerView({
               onClick={() => setBoardSource("stop")}
               style={{
                 fontSize: "11px",
-                padding: "4px 8px",
+                padding: "5px 10px",
                 borderRadius: "6px",
                 cursor: "pointer",
-                border: `1px solid ${boardSource === "stop" ? "#3b82f6" : borderCol}`,
-                background: boardSource === "stop" ? "#2563eb22" : cardBg,
-                color: boardSource === "stop" ? "#60a5fa" : textSecondary,
+                border: boardSource === "stop" ? "1px solid var(--border)" : "1px solid transparent",
+                background: boardSource === "stop" ? "var(--secondary)" : "var(--card)",
+                color: boardSource === "stop" ? "var(--foreground)" : "var(--muted-foreground)",
               }}
             >
               Pick Stop
@@ -504,12 +510,12 @@ export function LiveTrackerView({
               }}
               style={{
                 fontSize: "11px",
-                padding: "4px 8px",
+                padding: "5px 10px",
                 borderRadius: "6px",
                 cursor: "pointer",
-                border: `1px solid ${boardSource === "gps" ? "#3b82f6" : borderCol}`,
-                background: boardSource === "gps" ? "#2563eb22" : cardBg,
-                color: boardSource === "gps" ? "#60a5fa" : textSecondary,
+                border: boardSource === "gps" ? "1px solid var(--border)" : "1px solid transparent",
+                background: boardSource === "gps" ? "var(--secondary)" : "var(--card)",
+                color: boardSource === "gps" ? "var(--foreground)" : "var(--muted-foreground)",
               }}
             >
               Use GPS
@@ -519,12 +525,12 @@ export function LiveTrackerView({
           {boardSource === "planned" && plannedFirstLeg && (
             <div
               style={{
-                padding: "8px",
+                padding: "8px 10px",
                 borderRadius: "8px",
-                background: cardBg,
-                border: `1px solid ${borderCol}`,
+                background: "var(--secondary)",
+                border: "1px solid var(--border)",
                 fontSize: "12px",
-                color: textPrimary,
+                color: "var(--foreground)",
                 marginBottom: 10,
               }}
             >
@@ -538,11 +544,11 @@ export function LiveTrackerView({
               onChange={(e) => setSelectedHubIdx(Number(e.target.value))}
               style={{
                 width: "100%",
-                padding: "8px",
+                padding: "8px 10px",
                 borderRadius: "8px",
-                background: cardBg,
-                color: textPrimary,
-                border: `1px solid ${borderCol}`,
+                background: "var(--secondary)",
+                color: "var(--foreground)",
+                border: "1px solid var(--border)",
                 fontSize: "12px",
                 marginBottom: 10,
               }}
@@ -556,12 +562,12 @@ export function LiveTrackerView({
           )}
 
           {boardSource === "gps" && (
-            <div style={{ fontSize: "11px", color: textSecondary, marginBottom: 10 }}>
+            <div style={{ fontSize: "11px", color: "var(--muted-foreground)", marginBottom: 10 }}>
               {gpsStatus || "Acquiring GPS..."}
             </div>
           )}
 
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 4 }}>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 4 }}>
             Crowd Status Inside Bus
           </label>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 12 }}>
@@ -579,9 +585,10 @@ export function LiveTrackerView({
                     fontSize: "11px",
                     fontWeight: 600,
                     cursor: "pointer",
-                    border: active ? `1px solid ${meta.color}` : `1px solid ${borderCol}`,
-                    background: active ? `${meta.color}22` : cardBg,
-                    color: active ? meta.color : textSecondary,
+                    border: active ? "1px solid var(--border)" : "1px solid transparent",
+                    background: active ? "var(--secondary)" : "var(--card)",
+                    color: active ? "var(--foreground)" : "var(--muted-foreground)",
+                    transition: "all 0.15s ease",
                   }}
                 >
                   {meta.short}
@@ -599,11 +606,12 @@ export function LiveTrackerView({
               padding: "10px 12px",
               borderRadius: "8px",
               border: "none",
-              background: boardSource === "gps" && !gpsCoord ? "#475569" : "#10b981",
-              color: "white",
+              background: boardSource === "gps" && !gpsCoord ? "var(--muted)" : "var(--foreground)",
+              color: "var(--background)",
               fontWeight: 700,
               fontSize: "13px",
               cursor: boardSource === "gps" && !gpsCoord ? "not-allowed" : "pointer",
+              transition: "all 0.15s ease",
             }}
           >
             I Boarded This Bus
@@ -614,16 +622,16 @@ export function LiveTrackerView({
       {/* ── Active Community Bus Spottings ───────────────────── */}
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-          <span style={{ fontSize: "12px", fontWeight: 700, color: textPrimary }}>
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--foreground)" }}>
             Live Buses on Map ({spottings.length})
           </span>
-          <span style={{ fontSize: "11px", color: textSecondary }}>
+          <span style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
             {coinBalance} Coins
           </span>
         </div>
 
         {spottings.length === 0 ? (
-          <div style={{ fontSize: "12px", color: textSecondary, padding: "10px", textAlign: "center" }}>
+          <div style={{ fontSize: "12px", color: "var(--muted-foreground)", padding: "12px", textAlign: "center", background: "var(--card)", borderRadius: "10px", border: "1px solid var(--border)" }}>
             No active bus reports right now. Tap &quot;I Boarded&quot; to share!
           </div>
         ) : (
@@ -637,21 +645,23 @@ export function LiveTrackerView({
                   onClick={() => onFocusLocation(spot.lat, spot.lng)}
                   style={{
                     textAlign: "left",
-                    padding: "9px 11px",
+                    padding: "10px 12px",
                     borderRadius: "10px",
-                    background: subCardBg,
+                    background: "var(--card)",
                     border: spot.isOwnSession
-                      ? "1px solid #10b981"
-                      : `1px solid ${borderCol}`,
+                      ? "1px solid var(--foreground)"
+                      : "1px solid var(--border)",
                     cursor: "pointer",
                     width: "100%",
+                    transition: "all 0.15s ease",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span
                       style={{
-                        background: getRouteColor(spot.routeId),
-                        color: "white",
+                        background: "var(--muted)",
+                        color: "var(--foreground)",
+                        border: "1px solid var(--border)",
                         fontSize: "11px",
                         fontWeight: 800,
                         padding: "1px 7px",
@@ -660,16 +670,16 @@ export function LiveTrackerView({
                     >
                       {spot.routeId} {spot.isOwnSession ? "• YOU" : ""}
                     </span>
-                    <span style={{ fontSize: "10px", color: textSecondary }}>
+                    <span style={{ fontSize: "10px", color: "var(--muted-foreground)" }}>
                       {formatTimeAgo(spot.spottedAt)}
                     </span>
                   </div>
-                  <div style={{ fontSize: "12px", fontWeight: 600, color: textPrimary, marginTop: 5 }}>
+                  <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--foreground)", marginTop: 5 }}>
                     {spot.stopName}
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginTop: 3 }}>
-                    <span style={{ color: crowd.color }}>{crowd.label}</span>
-                    <span style={{ color: "#3b82f6", fontWeight: 600 }}>Locate →</span>
+                    <span style={{ color: "var(--muted-foreground)" }}>{crowd.label}</span>
+                    <span style={{ color: "var(--foreground)", fontWeight: 600 }}>Locate →</span>
                   </div>
                 </button>
               );
@@ -700,22 +710,19 @@ export default function LiveTrackerSheet({
   coinBalance,
   selectedOption,
   onFocusLocation,
-  dark = true,
 }: LiveTrackerSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         showOverlay={false}
-        className={`w-80 sm:w-96 p-0 flex flex-col ${
-          dark ? "bg-slate-950 border-l border-slate-800 text-slate-100" : "bg-white text-slate-900"
-        }`}
+        className="!fixed !z-50 !inset-[10px] !h-auto !w-auto !max-w-none rounded-xl border border-border shadow-2xl flex flex-col bg-background text-foreground overflow-hidden sm:!inset-y-0 sm:!right-0 sm:!left-auto sm:!h-full sm:!w-1/4 sm:!min-w-[320px] sm:!max-w-none sm:!rounded-none sm:!border-0 sm:!border-l sm:!border-border"
       >
-        <SheetHeader className={`px-5 pt-5 pb-3 border-b ${dark ? "border-slate-800" : "border-slate-200"}`}>
-          <SheetTitle className={`text-base font-bold flex items-center gap-2 ${dark ? "text-slate-100" : "text-slate-900"}`}>
+        <SheetHeader className="px-5 pt-5 pb-3 border-b border-border">
+          <SheetTitle className="text-base font-bold flex items-center gap-2 text-foreground">
             Live Bus Tracker
           </SheetTitle>
-          <SheetDescription className={`text-xs ${dark ? "text-slate-400" : "text-slate-500"}`}>
+          <SheetDescription className="text-xs text-muted-foreground">
             Crowdsource real-time bus spots &amp; earn Commute Coins
           </SheetDescription>
         </SheetHeader>
@@ -726,7 +733,6 @@ export default function LiveTrackerSheet({
           coinBalance={coinBalance}
           selectedOption={selectedOption}
           onFocusLocation={onFocusLocation}
-          dark={dark}
         />
       </SheetContent>
     </Sheet>

@@ -7,7 +7,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { getRouteColor } from "@/lib/routeColors";
 import { KARACHI_TRANSIT_STOPS } from "@/lib/stopResolver";
 import type { TransitOption } from "@/lib/routeMatcher";
 import { postRouteChatMessage } from "@/lib/commuteStore";
@@ -35,7 +34,6 @@ export function RouteChatView({
   chatMessages,
   activeBoarding,
   selectedOption,
-  dark = true,
 }: RouteChatViewProps) {
   const defaultRouteId =
     activeBoarding?.routeId || selectedOption?.legs[0]?.routeId || "R11";
@@ -126,20 +124,13 @@ export function RouteChatView({
     return [selectedStopName, ...sortedStops];
   }, [sortedStops, selectedStopName]);
 
-  const cardBg = dark ? "#0f172a" : "#f8fafc";
-  const innerBg = dark ? "#1e293b" : "#ffffff";
-  const borderCol = dark ? "#334155" : "#e2e8f0";
-  const textPrimary = dark ? "#f8fafc" : "#0f172a";
-  const textSecondary = dark ? "#94a3b8" : "#64748b";
-  const activeRouteColor = getRouteColor(activeRouteId);
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      {/* ── Isolated Route Channel Tabs (#R11-chat, #EV3-chat) ── */}
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", background: "var(--background)", color: "var(--foreground)" }}>
+      {/* ── Route Channel Tabs ── */}
       <div
         style={{
           padding: "10px 14px",
-          borderBottom: `1px solid ${borderCol}`,
+          borderBottom: "1px solid var(--border)",
           display: "flex",
           gap: 6,
           overflowX: "auto",
@@ -148,7 +139,6 @@ export function RouteChatView({
       >
         {AVAILABLE_ROUTE_IDS.map((id) => {
           const isActive = id === activeRouteId;
-          const col = getRouteColor(id);
           const msgCount = countByRoute.get(id) ?? 0;
           return (
             <button
@@ -159,11 +149,11 @@ export function RouteChatView({
                 setStatusNotice("");
               }}
               style={{
-                padding: "5px 10px",
+                padding: "5px 11px",
                 borderRadius: "999px",
-                border: isActive ? `2px solid ${col}` : `1px solid ${borderCol}`,
-                background: isActive ? `${col}24` : cardBg,
-                color: isActive ? (dark ? "#f8fafc" : "#0f172a") : textSecondary,
+                border: isActive ? "1px solid var(--foreground)" : "1px solid var(--border)",
+                background: isActive ? "var(--foreground)" : "var(--secondary)",
+                color: isActive ? "var(--background)" : "var(--muted-foreground)",
                 fontSize: "11px",
                 fontWeight: 700,
                 display: "flex",
@@ -172,23 +162,15 @@ export function RouteChatView({
                 cursor: "pointer",
                 whiteSpace: "nowrap",
                 flexShrink: 0,
+                transition: "all 0.15s ease",
               }}
             >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  background: col,
-                  display: "inline-block",
-                }}
-              />
               <span>#{id}</span>
               {msgCount > 0 && (
                 <span
                   style={{
-                    background: isActive ? col : dark ? "#334155" : "#cbd5e1",
-                    color: "white",
+                    background: isActive ? "var(--background)" : "var(--muted)",
+                    color: isActive ? "var(--foreground)" : "var(--muted-foreground)",
                     fontSize: "9px",
                     fontWeight: 800,
                     padding: "0 5px",
@@ -207,8 +189,8 @@ export function RouteChatView({
       <div
         style={{
           padding: "10px 14px",
-          background: cardBg,
-          borderBottom: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          borderBottom: "1px solid var(--border)",
           display: "flex",
           flexDirection: "column",
           gap: 6,
@@ -219,27 +201,28 @@ export function RouteChatView({
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
             <span
               style={{
-                background: activeRouteColor,
-                color: "white",
+                background: "var(--secondary)",
+                color: "var(--foreground)",
+                border: "1px solid var(--border)",
                 fontSize: "11px",
                 fontWeight: 800,
-                padding: "2px 7px",
+                padding: "2px 8px",
                 borderRadius: "999px",
               }}
             >
               {activeRouteId}
             </span>
-            <span style={{ fontSize: "12px", fontWeight: 700, color: textPrimary }}>
+            <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--foreground)" }}>
               #{activeRouteId}-chat
             </span>
           </div>
-          <span style={{ fontSize: "10px", color: textSecondary }}>
+          <span style={{ fontSize: "10px", color: "var(--muted-foreground)" }}>
             +{COINS_PER_HELPFUL_ALERT} coins per alert
           </span>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <label style={{ fontSize: "10px", color: textSecondary, fontWeight: 600, flexShrink: 0 }}>
+          <label style={{ fontSize: "10px", color: "var(--muted-foreground)", fontWeight: 600, flexShrink: 0 }}>
             Near Stop:
           </label>
           <select
@@ -249,9 +232,9 @@ export function RouteChatView({
               flex: 1,
               padding: "5px 8px",
               borderRadius: "6px",
-              background: innerBg,
-              color: textPrimary,
-              border: `1px solid ${borderCol}`,
+              background: "var(--secondary)",
+              color: "var(--foreground)",
+              border: "1px solid var(--border)",
               fontSize: "11px",
               minWidth: 0,
             }}
@@ -270,12 +253,13 @@ export function RouteChatView({
         <div
           style={{
             margin: "8px 14px 0",
-            padding: "7px 10px",
+            padding: "8px 12px",
             borderRadius: "7px",
-            background: "rgba(16, 185, 129, 0.16)",
-            color: dark ? "#34d399" : "#047857",
+            background: "var(--secondary)",
+            border: "1px solid var(--border)",
+            color: "var(--foreground)",
             fontSize: "11px",
-            fontWeight: 700,
+            fontWeight: 600,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -285,7 +269,7 @@ export function RouteChatView({
           <button
             type="button"
             onClick={() => setStatusNotice("")}
-            style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer" }}
+            style={{ background: "transparent", border: "none", color: "var(--muted-foreground)", cursor: "pointer" }}
           >
             ✕
           </button>
@@ -296,10 +280,11 @@ export function RouteChatView({
         <div
           style={{
             margin: "8px 14px 0",
-            padding: "7px 10px",
+            padding: "8px 12px",
             borderRadius: "7px",
-            background: "rgba(239, 68, 68, 0.16)",
-            color: "#f87171",
+            background: "var(--muted)",
+            border: "1px solid var(--border)",
+            color: "var(--foreground)",
             fontSize: "11px",
             fontWeight: 600,
           }}
@@ -324,7 +309,7 @@ export function RouteChatView({
             style={{
               margin: "auto",
               textAlign: "center",
-              color: textSecondary,
+              color: "var(--muted-foreground)",
               fontSize: "12px",
               padding: 20,
             }}
@@ -341,18 +326,10 @@ export function RouteChatView({
               <div
                 key={msg._id}
                 style={{
-                  padding: "9px 11px",
+                  padding: "10px 12px",
                   borderRadius: "10px",
-                  background: isSelf
-                    ? dark
-                      ? "rgba(37, 99, 235, 0.14)"
-                      : "#eff6ff"
-                    : cardBg,
-                  border: isSelf
-                    ? dark
-                      ? "1px solid rgba(37, 99, 235, 0.35)"
-                      : "1px solid #bfdbfe"
-                    : `1px solid ${borderCol}`,
+                  background: isSelf ? "var(--secondary)" : "var(--card)",
+                  border: isSelf ? "1px solid var(--foreground)" : "1px solid var(--border)",
                   display: "flex",
                   flexDirection: "column",
                   gap: 3,
@@ -360,14 +337,15 @@ export function RouteChatView({
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "11px" }}>
-                    <span style={{ fontWeight: 700, color: textPrimary }}>
+                    <span style={{ fontWeight: 700, color: "var(--foreground)" }}>
                       {msg.senderName}
                     </span>
                     {msg.verifiedStudent && (
                       <span
                         style={{
-                          background: dark ? "rgba(16, 185, 129, 0.18)" : "#d1fae5",
-                          color: dark ? "#34d399" : "#047857",
+                          background: "var(--muted)",
+                          color: "var(--foreground)",
+                          border: "1px solid var(--border)",
                           padding: "0 5px",
                           borderRadius: "999px",
                           fontSize: "9px",
@@ -378,7 +356,7 @@ export function RouteChatView({
                       </span>
                     )}
                   </div>
-                  <span style={{ fontSize: "10px", color: textSecondary }}>
+                  <span style={{ fontSize: "10px", color: "var(--muted-foreground)" }}>
                     {formatTimeAgo(msg.createdAt)}
                   </span>
                 </div>
@@ -386,10 +364,11 @@ export function RouteChatView({
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
                   <span
                     style={{
-                      background: dark ? tagMeta.bgDark : tagMeta.bgLight,
-                      color: tagMeta.color,
+                      background: "var(--muted)",
+                      color: "var(--foreground)",
+                      border: "1px solid var(--border)",
                       fontSize: "9px",
-                      fontWeight: 800,
+                      fontWeight: 700,
                       padding: "1px 6px",
                       borderRadius: "4px",
                       textTransform: "uppercase",
@@ -400,7 +379,7 @@ export function RouteChatView({
                   </span>
                 </div>
 
-                <div style={{ fontSize: "12px", color: textPrimary, marginTop: 2, lineHeight: 1.35 }}>
+                <div style={{ fontSize: "12px", color: "var(--foreground)", marginTop: 2, lineHeight: 1.35 }}>
                   {msg.message}
                 </div>
               </div>
@@ -414,18 +393,18 @@ export function RouteChatView({
       <div
         style={{
           padding: "10px 14px 12px",
-          background: cardBg,
-          borderTop: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          borderTop: "1px solid var(--border)",
           display: "flex",
           flexDirection: "column",
           gap: 8,
           flexShrink: 0,
         }}
       >
-        <div style={{ fontSize: "10px", fontWeight: 700, color: textSecondary }}>
+        <div style={{ fontSize: "10px", fontWeight: 700, color: "var(--muted-foreground)" }}>
           1-TAP STRUCTURED ALERTS (+5 COINS)
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
           <button
             type="button"
             onClick={() =>
@@ -434,13 +413,14 @@ export function RouteChatView({
             style={{
               padding: "6px 8px",
               borderRadius: "7px",
-              border: `1px solid ${borderCol}`,
-              background: innerBg,
-              color: dark ? "#38bdf8" : "#0284c7",
+              border: "1px solid var(--border)",
+              background: "var(--secondary)",
+              color: "var(--foreground)",
               fontSize: "11px",
               fontWeight: 600,
               cursor: "pointer",
               textAlign: "left",
+              transition: "all 0.15s ease",
             }}
           >
             Just crossed stop
@@ -453,13 +433,14 @@ export function RouteChatView({
             style={{
               padding: "6px 8px",
               borderRadius: "7px",
-              border: `1px solid ${borderCol}`,
-              background: innerBg,
-              color: dark ? "#34d399" : "#059669",
+              border: "1px solid var(--border)",
+              background: "var(--secondary)",
+              color: "var(--foreground)",
               fontSize: "11px",
               fontWeight: 600,
               cursor: "pointer",
               textAlign: "left",
+              transition: "all 0.15s ease",
             }}
           >
             Seats available
@@ -472,13 +453,14 @@ export function RouteChatView({
             style={{
               padding: "6px 8px",
               borderRadius: "7px",
-              border: `1px solid ${borderCol}`,
-              background: innerBg,
-              color: dark ? "#fbbf24" : "#b45309",
+              border: "1px solid var(--border)",
+              background: "var(--secondary)",
+              color: "var(--foreground)",
               fontSize: "11px",
               fontWeight: 600,
               cursor: "pointer",
               textAlign: "left",
+              transition: "all 0.15s ease",
             }}
           >
             Standing only
@@ -491,13 +473,14 @@ export function RouteChatView({
             style={{
               padding: "6px 8px",
               borderRadius: "7px",
-              border: `1px solid ${borderCol}`,
-              background: innerBg,
-              color: dark ? "#fb923c" : "#c2410c",
+              border: "1px solid var(--border)",
+              background: "var(--secondary)",
+              color: "var(--foreground)",
               fontSize: "11px",
               fontWeight: 600,
               cursor: "pointer",
               textAlign: "left",
+              transition: "all 0.15s ease",
             }}
           >
             Traffic delay
@@ -515,9 +498,9 @@ export function RouteChatView({
               flex: 1,
               padding: "8px 10px",
               borderRadius: "8px",
-              background: innerBg,
-              border: `1px solid ${borderCol}`,
-              color: textPrimary,
+              background: "var(--secondary)",
+              border: "1px solid var(--border)",
+              color: "var(--foreground)",
               fontSize: "12px",
             }}
           />
@@ -528,11 +511,12 @@ export function RouteChatView({
               padding: "8px 14px",
               borderRadius: "8px",
               border: "none",
-              background: !draftText.trim() ? "#475569" : "#2563eb",
-              color: "white",
+              background: !draftText.trim() ? "var(--muted)" : "var(--foreground)",
+              color: !draftText.trim() ? "var(--muted-foreground)" : "var(--background)",
               fontSize: "12px",
               fontWeight: 700,
               cursor: !draftText.trim() ? "not-allowed" : "pointer",
+              transition: "all 0.15s ease",
             }}
           >
             Send
@@ -560,42 +544,32 @@ export default function RouteChatSheet({
   chatMessages,
   activeBoarding,
   selectedOption,
-  dark = true,
 }: RouteChatSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         showOverlay={false}
-        className={`w-88 sm:w-[440px] sm:max-w-md p-0 flex flex-col ${
-          dark
-            ? "bg-slate-950 border-l border-slate-800 text-slate-100"
-            : "bg-white text-slate-900"
-        }`}
+        className="!fixed !z-50 !inset-[10px] !h-auto !w-auto !max-w-none rounded-xl border border-border shadow-2xl flex flex-col bg-background text-foreground overflow-hidden sm:!inset-y-0 sm:!right-0 sm:!left-auto sm:!h-full sm:!w-1/4 sm:!min-w-[320px] sm:!max-w-none sm:!rounded-none sm:!border-0 sm:!border-l sm:!border-border"
       >
         <SheetHeader
-          className={`px-5 pt-5 pb-3 border-b ${
-            dark ? "border-slate-800" : "border-slate-200"
-          }`}
+          className="px-5 pt-5 pb-3 border-b border-border"
         >
           <SheetTitle
-            className={`text-base font-bold flex items-center gap-2 ${
-              dark ? "text-slate-100" : "text-slate-900"
-            }`}
+            className="text-base font-bold flex items-center gap-2 text-foreground"
           >
             Route Commuter Channels
           </SheetTitle>
           <SheetDescription
-            className={`text-xs flex items-center gap-2 ${
-              dark ? "text-slate-400" : "text-slate-500"
-            }`}
+            className="text-xs flex items-center gap-2 text-muted-foreground"
           >
             <span>Moderated channel</span>
             {profile?.verifiedStudent && (
               <span
                 style={{
-                  background: dark ? "rgba(16, 185, 129, 0.16)" : "#d1fae5",
-                  color: dark ? "#34d399" : "#047857",
+                  background: "var(--muted)",
+                  color: "var(--foreground)",
+                  border: "1px solid var(--border)",
                   padding: "1px 6px",
                   borderRadius: "999px",
                   fontSize: "10px",
@@ -613,7 +587,6 @@ export default function RouteChatSheet({
           chatMessages={chatMessages}
           activeBoarding={activeBoarding}
           selectedOption={selectedOption}
-          dark={dark}
         />
       </SheetContent>
     </Sheet>

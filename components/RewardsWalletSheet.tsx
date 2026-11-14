@@ -28,7 +28,6 @@ export interface RewardsWalletViewProps {
 export function RewardsWalletView({
   profile,
   transactions,
-  dark = true,
 }: RewardsWalletViewProps) {
   const coinBalance = profile?.coinBalance ?? 0;
   const lifetimeCoins = profile?.lifetimeCoinsEarned ?? 0;
@@ -70,12 +69,6 @@ export function RewardsWalletView({
     }
   };
 
-  const cardBg = dark ? "#0f172a" : "#f8fafc";
-  const innerBg = dark ? "#1e293b" : "#ffffff";
-  const borderCol = dark ? "#334155" : "#e2e8f0";
-  const textPrimary = dark ? "#f8fafc" : "#0f172a";
-  const textSecondary = dark ? "#94a3b8" : "#64748b";
-
   const amountPresets = [200, 300, 400];
 
   return (
@@ -83,10 +76,12 @@ export function RewardsWalletView({
       style={{
         overflowY: "auto",
         flex: 1,
-        padding: "14px 16px",
+        padding: "16px 18px",
         display: "flex",
         flexDirection: "column",
-        gap: 14,
+        gap: 16,
+        background: "var(--background)",
+        color: "var(--foreground)",
       }}
     >
       {/* ── Wallet Hero Card ─────────────────────────────── */}
@@ -94,23 +89,19 @@ export function RewardsWalletView({
         style={{
           padding: "14px",
           borderRadius: "12px",
-          background: dark
-            ? "linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(16, 185, 129, 0.10))"
-            : "linear-gradient(135deg, #fffbeb, #ecfdf5)",
-          border: dark
-            ? "1px solid rgba(245, 158, 11, 0.35)"
-            : "1px solid #fde68a",
+          background: "var(--card)",
+          border: "1px solid var(--border)",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
-            <div style={{ fontSize: "11px", fontWeight: 700, color: dark ? "#fbbf24" : "#b45309" }}>
+            <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--muted-foreground)" }}>
               AVAILABLE BALANCE
             </div>
-            <div style={{ fontSize: "24px", fontWeight: 800, color: textPrimary, marginTop: 2 }}>
+            <div style={{ fontSize: "24px", fontWeight: 800, color: "var(--foreground)", marginTop: 2 }}>
               {coinBalance} Coins
             </div>
-            <div style={{ fontSize: "11px", color: textSecondary }}>
+            <div style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
               ≈ Rs. {Math.round(coinBalance * COIN_VALUE_PKR)} value • Lifetime:{" "}
               {lifetimeCoins} coins
             </div>
@@ -119,8 +110,9 @@ export function RewardsWalletView({
             style={{
               fontSize: "11px",
               fontWeight: 700,
-              background: dark ? "rgba(16, 185, 129, 0.18)" : "#d1fae5",
-              color: dark ? "#34d399" : "#047857",
+              background: "var(--muted)",
+              color: "var(--foreground)",
+              border: "1px solid var(--border)",
               padding: "3px 9px",
               borderRadius: "999px",
             }}
@@ -132,9 +124,9 @@ export function RewardsWalletView({
         <div
           style={{
             marginTop: 10,
-            height: "8px",
+            height: "7px",
             borderRadius: "999px",
-            background: dark ? "#1e293b" : "#e2e8f0",
+            background: "var(--muted)",
             overflow: "hidden",
           }}
         >
@@ -143,7 +135,7 @@ export function RewardsWalletView({
               width: `${progressPct}%`,
               height: "100%",
               borderRadius: "999px",
-              background: "linear-gradient(90deg, #f59e0b, #10b981)",
+              background: "var(--foreground)",
               transition: "width 0.3s ease",
             }}
           />
@@ -155,7 +147,7 @@ export function RewardsWalletView({
             display: "flex",
             justifyContent: "space-between",
             fontSize: "11px",
-            color: textSecondary,
+            color: "var(--muted-foreground)",
           }}
         >
           <span>
@@ -163,7 +155,7 @@ export function RewardsWalletView({
               ? "EasyPaisa cashout unlocked!"
               : `${CASHOUT_THRESHOLD_COINS - coinBalance} coins away from EasyPaisa cashout`}
           </span>
-          <span style={{ fontWeight: 700 }}>
+          <span style={{ fontWeight: 700, color: "var(--foreground)" }}>
             {coinBalance}/{CASHOUT_THRESHOLD_COINS}
           </span>
         </div>
@@ -172,15 +164,15 @@ export function RewardsWalletView({
           style={{
             marginTop: 10,
             paddingTop: 8,
-            borderTop: dark ? "1px dashed #334155" : "1px dashed #d1d5db",
+            borderTop: "1px dashed var(--border)",
             display: "flex",
             justifyContent: "space-between",
             fontSize: "11px",
-            color: textSecondary,
+            color: "var(--muted-foreground)",
           }}
         >
-          <span>Board + Exit Ride: <strong style={{ color: textPrimary }}>+{COINS_PER_VERIFIED_RIDE} coins</strong></span>
-          <span>Helpful Route Alert: <strong style={{ color: textPrimary }}>+{COINS_PER_HELPFUL_ALERT} coins</strong></span>
+          <span>Board + Exit: <strong style={{ color: "var(--foreground)" }}>+{COINS_PER_VERIFIED_RIDE} coins</strong></span>
+          <span>Route Alert: <strong style={{ color: "var(--foreground)" }}>+{COINS_PER_HELPFUL_ALERT} coins</strong></span>
         </div>
       </div>
 
@@ -188,10 +180,10 @@ export function RewardsWalletView({
       {receipt && (
         <div
           style={{
-            padding: "12px",
+            padding: "12px 14px",
             borderRadius: "10px",
-            background: dark ? "rgba(16, 185, 129, 0.14)" : "#ecfdf5",
-            border: dark ? "1px solid #059669" : "1px solid #6ee7b7",
+            background: "var(--secondary)",
+            border: "1px solid var(--border)",
             fontSize: "12px",
           }}
         >
@@ -201,7 +193,7 @@ export function RewardsWalletView({
               justifyContent: "space-between",
               alignItems: "center",
               fontWeight: 700,
-              color: dark ? "#34d399" : "#047857",
+              color: "var(--foreground)",
             }}
           >
             <span>Payout Confirmed • {receipt.receiptRef}</span>
@@ -211,17 +203,17 @@ export function RewardsWalletView({
               style={{
                 background: "transparent",
                 border: "none",
-                color: "inherit",
+                color: "var(--muted-foreground)",
                 cursor: "pointer",
               }}
             >
               ✕
             </button>
           </div>
-          <div style={{ marginTop: 4, color: textPrimary, fontWeight: 600 }}>
+          <div style={{ marginTop: 4, color: "var(--foreground)", fontWeight: 600 }}>
             Rs. {receipt.pkrAmount} redeemed ({receipt.transaction.description})
           </div>
-          <div style={{ marginTop: 2, fontSize: "11px", color: textSecondary }}>
+          <div style={{ marginTop: 2, fontSize: "11px", color: "var(--muted-foreground)" }}>
             Remaining balance: <strong>{receipt.newBalance} Coins</strong>
           </div>
         </div>
@@ -230,24 +222,24 @@ export function RewardsWalletView({
       {/* ── Redemption Form Card ─────────────────────────── */}
       <div
         style={{
-          padding: "13px",
+          padding: "14px",
           borderRadius: "12px",
-          background: cardBg,
-          border: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          border: "1px solid var(--border)",
         }}
       >
-        <div style={{ fontSize: "12px", fontWeight: 700, color: textPrimary, marginBottom: 4 }}>
+        <div style={{ fontSize: "13px", fontWeight: 700, color: "var(--foreground)", marginBottom: 4 }}>
           EasyPaisa Cash Payout
         </div>
-        <div style={{ fontSize: "11px", color: textSecondary, marginBottom: 10 }}>
+        <div style={{ fontSize: "11px", color: "var(--muted-foreground)", marginBottom: 12 }}>
           Accumulate {CASHOUT_THRESHOLD_COINS}+ coins to withdraw cash directly to EasyPaisa.
         </div>
 
         {/* Coin Tier Presets */}
-        <div style={{ fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 4 }}>
+        <div style={{ fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 6 }}>
           Select Coins to Cash Out
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 12 }}>
           {amountPresets.map((amt) => {
             const selected = coinsToRedeem === amt;
             const affordable = coinBalance >= amt;
@@ -260,21 +252,22 @@ export function RewardsWalletView({
                   setCoinsToRedeem(amt);
                 }}
                 style={{
-                  padding: "7px 6px",
+                  padding: "8px 6px",
                   borderRadius: "8px",
                   border: selected
-                    ? "1px solid #f59e0b"
-                    : `1px solid ${borderCol}`,
-                  background: selected ? "rgba(245, 158, 11, 0.16)" : innerBg,
-                  color: selected ? "#fbbf24" : affordable ? textPrimary : textSecondary,
-                  opacity: affordable ? 1 : 0.65,
+                    ? "1px solid var(--foreground)"
+                    : "1px solid var(--border)",
+                  background: selected ? "var(--foreground)" : "var(--secondary)",
+                  color: selected ? "var(--background)" : affordable ? "var(--foreground)" : "var(--muted-foreground)",
+                  opacity: affordable ? 1 : 0.6,
                   fontSize: "11px",
                   fontWeight: 700,
                   cursor: "pointer",
+                  transition: "all 0.15s ease",
                 }}
               >
                 {amt} Coins
-                <div style={{ fontSize: "10px", fontWeight: 500 }}>
+                <div style={{ fontSize: "10px", fontWeight: 500, opacity: 0.85 }}>
                   = Rs. {Math.round(amt * COIN_VALUE_PKR)}
                 </div>
               </button>
@@ -283,9 +276,9 @@ export function RewardsWalletView({
         </div>
 
         {/* EasyPaisa Account Inputs */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 3 }}>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 3 }}>
               EasyPaisa Mobile Number
             </label>
             <input
@@ -297,15 +290,15 @@ export function RewardsWalletView({
                 width: "100%",
                 padding: "8px 10px",
                 borderRadius: "8px",
-                background: innerBg,
-                border: `1px solid ${borderCol}`,
-                color: textPrimary,
+                background: "var(--secondary)",
+                border: "1px solid var(--border)",
+                color: "var(--foreground)",
                 fontSize: "12px",
               }}
             />
           </div>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: textSecondary, marginBottom: 3 }}>
+            <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 3 }}>
               Account Title
             </label>
             <input
@@ -317,9 +310,9 @@ export function RewardsWalletView({
                 width: "100%",
                 padding: "8px 10px",
                 borderRadius: "8px",
-                background: innerBg,
-                border: `1px solid ${borderCol}`,
-                color: textPrimary,
+                background: "var(--secondary)",
+                border: "1px solid var(--border)",
+                color: "var(--foreground)",
                 fontSize: "12px",
               }}
             />
@@ -329,11 +322,12 @@ export function RewardsWalletView({
         {errorMsg && (
           <div
             style={{
-              marginBottom: 8,
-              padding: "7px 9px",
+              marginBottom: 10,
+              padding: "7px 10px",
               borderRadius: "7px",
-              background: "rgba(239, 68, 68, 0.14)",
-              color: "#f87171",
+              background: "var(--muted)",
+              border: "1px solid var(--border)",
+              color: "var(--foreground)",
               fontSize: "11px",
               fontWeight: 600,
             }}
@@ -351,15 +345,12 @@ export function RewardsWalletView({
             padding: "10px 12px",
             borderRadius: "8px",
             border: "none",
-            background: !canRedeem
-              ? dark
-                ? "#334155"
-                : "#cbd5e1"
-              : "#10b981",
-            color: !canRedeem ? textSecondary : "white",
+            background: !canRedeem ? "var(--muted)" : "var(--foreground)",
+            color: !canRedeem ? "var(--muted-foreground)" : "var(--background)",
             fontWeight: 700,
             fontSize: "13px",
             cursor: !canRedeem ? "not-allowed" : "pointer",
+            transition: "all 0.15s ease",
           }}
         >
           {!canRedeem
@@ -373,17 +364,17 @@ export function RewardsWalletView({
       {/* ── Coin Transaction History ─────────────────────── */}
       <div
         style={{
-          padding: "13px",
+          padding: "14px",
           borderRadius: "12px",
-          background: cardBg,
-          border: `1px solid ${borderCol}`,
+          background: "var(--card)",
+          border: "1px solid var(--border)",
         }}
       >
-        <div style={{ fontSize: "11px", fontWeight: 700, color: textSecondary, marginBottom: 8 }}>
+        <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--muted-foreground)", marginBottom: 8 }}>
           COIN LEDGER ({transactions.length})
         </div>
         {transactions.length === 0 ? (
-          <div style={{ fontSize: "12px", color: textSecondary }}>
+          <div style={{ fontSize: "12px", color: "var(--muted-foreground)" }}>
             No coin activity yet.
           </div>
         ) : (
@@ -396,7 +387,8 @@ export function RewardsWalletView({
                   style={{
                     padding: "8px 10px",
                     borderRadius: "8px",
-                    background: innerBg,
+                    background: "var(--secondary)",
+                    border: "1px solid var(--border)",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
@@ -405,10 +397,10 @@ export function RewardsWalletView({
                   }}
                 >
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ color: textPrimary, fontWeight: 600, lineHeight: 1.3 }}>
+                    <div style={{ color: "var(--foreground)", fontWeight: 600, lineHeight: 1.3 }}>
                       {txn.description}
                     </div>
-                    <div style={{ color: textSecondary, fontSize: "10px", marginTop: 2 }}>
+                    <div style={{ color: "var(--muted-foreground)", fontSize: "10px", marginTop: 2 }}>
                       {formatTimeAgo(txn.createdAt)}
                     </div>
                   </div>
@@ -416,13 +408,7 @@ export function RewardsWalletView({
                     style={{
                       fontWeight: 800,
                       fontSize: "12px",
-                      color: isPositive
-                        ? dark
-                          ? "#34d399"
-                          : "#059669"
-                        : dark
-                        ? "#f87171"
-                        : "#dc2626",
+                      color: "var(--foreground)",
                       flexShrink: 0,
                     }}
                   >
@@ -451,33 +437,24 @@ export default function RewardsWalletSheet({
   onOpenChange,
   profile,
   transactions,
-  dark = true,
 }: RewardsWalletSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
         showOverlay={false}
-        className={`w-88 sm:w-[420px] sm:max-w-md p-0 flex flex-col ${
-          dark
-            ? "bg-slate-950 border-l border-slate-800 text-slate-100"
-            : "bg-white text-slate-900"
-        }`}
+        className="!fixed !z-50 !inset-[10px] !h-auto !w-auto !max-w-none rounded-xl border border-border shadow-2xl flex flex-col bg-background text-foreground overflow-hidden sm:!inset-y-0 sm:!right-0 sm:!left-auto sm:!h-full sm:!w-1/4 sm:!min-w-[320px] sm:!max-w-none sm:!rounded-none sm:!border-0 sm:!border-l sm:!border-border"
       >
         <SheetHeader
-          className={`px-5 pt-5 pb-3 border-b ${
-            dark ? "border-slate-800" : "border-slate-200"
-          }`}
+          className="px-5 pt-5 pb-3 border-b border-border"
         >
           <SheetTitle
-            className={`text-base font-bold flex items-center gap-2 ${
-              dark ? "text-slate-100" : "text-slate-900"
-            }`}
+            className="text-base font-bold flex items-center gap-2 text-foreground"
           >
             Commute Rewards &amp; EasyPaisa
           </SheetTitle>
           <SheetDescription
-            className={`text-xs ${dark ? "text-slate-400" : "text-slate-500"}`}
+            className="text-xs text-muted-foreground"
           >
             Earn coins from verified rides &amp; alerts • Cash out via EasyPaisa
           </SheetDescription>
@@ -486,7 +463,6 @@ export default function RewardsWalletSheet({
         <RewardsWalletView
           profile={profile}
           transactions={transactions}
-          dark={dark}
         />
       </SheetContent>
     </Sheet>

@@ -2,6 +2,9 @@
 import {
   Sheet,
   SheetContent,
+  SheetTitle,
+  SheetDescription,
+  SheetClose,
 } from "@/components/ui/sheet";
 import {
   Map,
@@ -82,21 +85,25 @@ export default function SideMenuSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
+        showCloseButton={false}
         showOverlay={false}
-        className={`w-88 sm:w-[460px] sm:max-w-md p-0 flex flex-col h-full ${
-          dark
-            ? "bg-slate-950 border-l border-slate-800 text-slate-100"
-            : "bg-white text-slate-900"
-        }`}
+        className="!fixed !z-50 !inset-[10px] !h-auto !w-auto !max-w-none rounded-xl border border-border shadow-2xl flex flex-col bg-background text-foreground overflow-hidden sm:!inset-y-0 sm:!right-0 sm:!left-auto sm:!h-full sm:!w-1/4 sm:!min-w-[320px] sm:!max-w-none sm:!rounded-none sm:!border-0 sm:!border-l sm:!border-border"
       >
+        <SheetTitle className="sr-only">BusGraph Menu</SheetTitle>
+        <SheetDescription className="sr-only">
+          Transit navigation, bus routes, student dashboard, tracker, and rewards
+        </SheetDescription>
+
         {/* Top Header */}
         <div
           style={{
-            padding: "14px 18px 10px",
-            borderBottom: dark ? "1px solid #1e293b" : "1px solid #e2e8f0",
+            padding: "14px 16px 10px",
+            borderBottom: "1px solid var(--border)",
             display: "flex",
             flexDirection: "column",
             gap: 10,
+            background: "var(--card)",
+            flexShrink: 0,
           }}
         >
           <div
@@ -114,28 +121,30 @@ export default function SideMenuSheet({
                 height={20}
                 style={{ borderRadius: "4px", objectFit: "contain" }}
               />
-              <span style={{ fontWeight: 700, fontSize: "14px" }}>
+              <span style={{ fontWeight: 700, fontSize: "14px", color: "var(--foreground)" }}>
                 BusGraph Menu
               </span>
             </div>
 
-            <button
-              onClick={() => onOpenChange(false)}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: dark ? "#94a3b8" : "#64748b",
-                cursor: "pointer",
-                padding: "4px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: "6px",
-              }}
-              aria-label="Close menu"
-            >
-              <X size={18} />
-            </button>
+            <SheetClose asChild>
+              <button
+                type="button"
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--muted-foreground)",
+                  cursor: "pointer",
+                  padding: "4px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "6px",
+                }}
+                aria-label="Close menu"
+              >
+                <X size={18} />
+              </button>
+            </SheetClose>
           </div>
 
           {/* Navigation Tabs Bar */}
@@ -164,22 +173,14 @@ export default function SideMenuSheet({
                     padding: "6px 10px",
                     borderRadius: "8px",
                     border: isActive
-                      ? dark
-                        ? "1px solid #3b82f6"
-                        : "1px solid #2563eb"
+                      ? "1px solid var(--border)"
                       : "1px solid transparent",
                     background: isActive
-                      ? dark
-                        ? "rgba(37, 99, 235, 0.2)"
-                        : "#eff6ff"
+                      ? "var(--secondary)"
                       : "transparent",
                     color: isActive
-                      ? dark
-                        ? "#93c5fd"
-                        : "#1d4ed8"
-                      : dark
-                      ? "#94a3b8"
-                      : "#64748b",
+                      ? "var(--foreground)"
+                      : "var(--muted-foreground)",
                     fontSize: "12px",
                     fontWeight: isActive ? 700 : 500,
                     cursor: "pointer",
@@ -194,8 +195,9 @@ export default function SideMenuSheet({
                   {tab.id === "tracker" && spottings.length > 0 && (
                     <span
                       style={{
-                        background: "#10b981",
-                        color: "white",
+                        background: "var(--muted)",
+                        color: "var(--foreground)",
+                        border: "1px solid var(--border)",
                         fontSize: "9px",
                         fontWeight: 800,
                         padding: "0 5px",
@@ -209,8 +211,9 @@ export default function SideMenuSheet({
                   {tab.id === "coins" && (
                     <span
                       style={{
-                        background: dark ? "rgba(245, 158, 11, 0.25)" : "#fef3c7",
-                        color: dark ? "#fbbf24" : "#b45309",
+                        background: "var(--muted)",
+                        color: "var(--foreground)",
+                        border: "1px solid var(--border)",
                         fontSize: "9px",
                         fontWeight: 800,
                         padding: "0 5px",
