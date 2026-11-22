@@ -12,7 +12,7 @@ import {
   CASHOUT_THRESHOLD_COINS,
   COIN_VALUE_PKR,
   COINS_PER_HELPFUL_ALERT,
-  COINS_PER_VERIFIED_RIDE,
+  COINS_PER_BUS_SPOTTING,
   CoinTransaction,
   formatTimeAgo,
   RedeemRewardsResult,
@@ -69,7 +69,11 @@ export function RewardsWalletView({
     }
   };
 
-  const amountPresets = [200, 300, 400];
+  const TICKET_PRESETS = [
+    { coins: 80, label: "80 Coins", sub: "Rs. 80 Half Ticket" },
+    { coins: 120, label: "120 Coins", sub: "Rs. 120 Full Ticket" },
+    { coins: 240, label: "240 Coins", sub: "Rs. 240 (2x Full Tickets)" },
+  ];
 
   return (
     <div
@@ -152,8 +156,8 @@ export function RewardsWalletView({
         >
           <span>
             {coinBalance >= CASHOUT_THRESHOLD_COINS
-              ? "EasyPaisa cashout unlocked!"
-              : `${CASHOUT_THRESHOLD_COINS - coinBalance} coins away from EasyPaisa cashout`}
+              ? "PBS Ticket cashout unlocked!"
+              : `${CASHOUT_THRESHOLD_COINS - coinBalance} coins away from Rs. 80 Half Ticket cashout`}
           </span>
           <span style={{ fontWeight: 700, color: "var(--foreground)" }}>
             {coinBalance}/{CASHOUT_THRESHOLD_COINS}
@@ -171,8 +175,8 @@ export function RewardsWalletView({
             color: "var(--muted-foreground)",
           }}
         >
-          <span>Board + Exit: <strong style={{ color: "var(--foreground)" }}>+{COINS_PER_VERIFIED_RIDE} coins</strong></span>
-          <span>Route Alert: <strong style={{ color: "var(--foreground)" }}>+{COINS_PER_HELPFUL_ALERT} coins</strong></span>
+          <span>Spot a Bus (Live Photo): <strong style={{ color: "var(--foreground)" }}>+{COINS_PER_BUS_SPOTTING} coins</strong></span>
+          <span>Ride Tracking: <strong style={{ color: "var(--foreground)" }}>Trip Logged (0 coins)</strong></span>
         </div>
       </div>
 
@@ -229,27 +233,27 @@ export function RewardsWalletView({
         }}
       >
         <div style={{ fontSize: "13px", fontWeight: 700, color: "var(--foreground)", marginBottom: 4 }}>
-          EasyPaisa Cash Payout
+          PBS Ticket Cashout (EasyPaisa)
         </div>
         <div style={{ fontSize: "11px", color: "var(--muted-foreground)", marginBottom: 12 }}>
-          Accumulate {CASHOUT_THRESHOLD_COINS}+ coins to withdraw cash directly to EasyPaisa.
+          Accumulate {CASHOUT_THRESHOLD_COINS}+ coins to cash out ticket fare directly to EasyPaisa.
         </div>
 
         {/* Coin Tier Presets */}
         <div style={{ fontSize: "11px", fontWeight: 600, color: "var(--muted-foreground)", marginBottom: 6 }}>
-          Select Coins to Cash Out
+          Select PBS Ticket to Cash Out
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 12 }}>
-          {amountPresets.map((amt) => {
-            const selected = coinsToRedeem === amt;
-            const affordable = coinBalance >= amt;
+          {TICKET_PRESETS.map((preset) => {
+            const selected = coinsToRedeem === preset.coins;
+            const affordable = coinBalance >= preset.coins;
             return (
               <button
-                key={amt}
+                key={preset.coins}
                 type="button"
                 onClick={() => {
                   setErrorMsg("");
-                  setCoinsToRedeem(amt);
+                  setCoinsToRedeem(preset.coins);
                 }}
                 style={{
                   padding: "8px 6px",
@@ -264,11 +268,12 @@ export function RewardsWalletView({
                   fontWeight: 700,
                   cursor: "pointer",
                   transition: "all 0.15s ease",
+                  textAlign: "center",
                 }}
               >
-                {amt} Coins
-                <div style={{ fontSize: "10px", fontWeight: 500, opacity: 0.85 }}>
-                  = Rs. {Math.round(amt * COIN_VALUE_PKR)}
+                <div>{preset.label}</div>
+                <div style={{ fontSize: "9px", fontWeight: 500, opacity: 0.85, marginTop: 2 }}>
+                  {preset.sub}
                 </div>
               </button>
             );
@@ -456,7 +461,7 @@ export default function RewardsWalletSheet({
           <SheetDescription
             className="text-xs text-muted-foreground"
           >
-            Earn coins from verified rides &amp; alerts • Cash out via EasyPaisa
+            Earn coins from verified on-spot bus spottings • Cash out via EasyPaisa
           </SheetDescription>
         </SheetHeader>
 

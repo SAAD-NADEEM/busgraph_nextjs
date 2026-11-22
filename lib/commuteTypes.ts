@@ -14,11 +14,15 @@ export const AVAILABLE_ROUTE_IDS = Object.keys(ROUTE_COLORS);
 export const BUS_FARE_SHORT_PKR = 80;
 export const BUS_FARE_FULL_PKR = 120;
 export const BUS_FARE_TIER_THRESHOLD_KM = 15;
-export const COINS_PER_VERIFIED_RIDE = 15;
-export const COINS_PER_HELPFUL_ALERT = 5;
-export const CASHOUT_THRESHOLD_COINS = 200;
-/** 200 coins = Rs. 100 EasyPaisa payout (0.50 PKR per coin) */
-export const COIN_VALUE_PKR = 0.5;
+export const COINS_PER_VERIFIED_RIDE = 0;
+export const COINS_PER_BUS_SPOTTING = 8;
+export const COINS_PER_HELPFUL_ALERT = 0;
+/** Minimum cashout threshold: 80 coins = 1 Half Ticket (Rs. 80) */
+export const CASHOUT_THRESHOLD_COINS = 80;
+/** Full route ticket: 120 coins = 1 Full Ticket (Rs. 120) */
+export const CASHOUT_FULL_TICKET_COINS = 120;
+/** 1 Coin = Rs. 1.00 (1:1 PKR peg) */
+export const COIN_VALUE_PKR = 1.0;
 
 /** Calculates PBS ticket fare based on trip distance in kilometers. */
 export function calculateBusFarePkr(distanceKm: number): number {
@@ -31,7 +35,7 @@ export const LIVE_SPOTTING_TTL_MS = 25 * 60 * 1000;
 
 export type CrowdLevel = "seats" | "standing" | "crowded";
 export type ChatTagType = "crossed" | "crowd" | "delay" | "free";
-export type CoinTransactionKind = "earn_ride" | "earn_alert" | "redeem_easypaisa";
+export type CoinTransactionKind = "earn_ride" | "earn_alert" | "earn_spotting" | "redeem_easypaisa";
 
 export interface SanityDocumentBase {
   _id: string;
@@ -49,6 +53,7 @@ export interface StudentProfile extends SanityDocumentBase {
   coinBalance: number;
   lifetimeCoinsEarned: number;
   easypaisaNumber: string;
+  avatarUrl?: string;
 }
 
 /** Sanity schema: `liveBusSpotting` */
@@ -64,6 +69,7 @@ export interface LiveBusSpotting extends SanityDocumentBase {
   spottedAt: string;
   expiresAt: string;
   status: "active" | "completed";
+  photoUrl?: string;
   isOwnSession?: boolean;
 }
 
@@ -126,6 +132,20 @@ export interface RouteChatMessage extends SanityDocumentBase {
   createdAt: string;
 }
 
+export interface FavoriteRoute {
+  id: string;
+  originName: string;
+  destName: string;
+  originCoords: [number, number];
+  destCoords: [number, number];
+  routeSummary: string; // e.g. "R11" or "R4 ➔ R11"
+  farePkr: number;
+  totalBusDistanceKm: number;
+  totalWalkDistanceKm: number;
+  savedAt: string;
+  option: any; // full TransitOption object
+}
+
 export interface CommuteDemoState {
   version: number;
   profile: StudentProfile;
@@ -134,6 +154,7 @@ export interface CommuteDemoState {
   trips: CommuteTrip[];
   transactions: CoinTransaction[];
   chatMessages: RouteChatMessage[];
+  favorites?: FavoriteRoute[];
 }
 
 export interface BoardBusInput {

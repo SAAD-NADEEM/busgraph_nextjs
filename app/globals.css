@@ -156,3 +156,16 @@
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* Ensure no Mapbox default popup wrapper or white borders leak through */
+.mapboxgl-popup-content {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.mapboxgl-popup-tip {
+  display: none !important;
+}

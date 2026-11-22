@@ -40,6 +40,8 @@ export interface TransitOption {
   totalWalkDistanceM: number;
   /** Total bus ride distance in meters */
   totalBusDistanceM: number;
+  /** Estimated transit fare in PKR */
+  totalFarePkr?: number;
   /** Composite score for ranking options (lower is better) */
   score: number;
   /** Flagged if walking exceeds bus ride distance */

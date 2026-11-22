@@ -20,6 +20,7 @@ import {
   CrowdLevel,
   ExitBusInput,
   ExitBusResult,
+  FavoriteRoute,
   LIVE_SPOTTING_TTL_MS,
   LiveBusSpotting,
   PostChatMessageInput,
@@ -29,9 +30,9 @@ import {
   RouteChatMessage,
 } from "./commuteTypes";
 
-const STORAGE_KEY = "busgraph_commute_store_v1";
+const STORE_KEY = "busgraph_commute_store_v1";
 const STORE_EVENT = "busgraph:store-updated";
-const STORE_VERSION = 4;
+const STORE_VERSION = 8;
 
 function makeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
@@ -60,58 +61,12 @@ function createInitialSeedState(): CommuteDemoState {
       displayName: "Hamza Siddiqui",
       university: "NED / Karachi Commuter",
       verifiedStudent: true,
-      coinBalance: 125,
-      lifetimeCoinsEarned: 125,
+      coinBalance: 0,
+      lifetimeCoinsEarned: 0,
       easypaisaNumber: "0300-1234567",
     },
     activeBoarding: null,
-    spottings: [
-      {
-        _id: "spot-seed-r11",
-        _type: "liveBusSpotting",
-        _createdAt: isoOffset(3),
-        routeId: "R11",
-        stopName: "Miran Naka (Lyari)",
-        lat: 24.8795,
-        lng: 66.9956,
-        crowdLevel: "seats",
-        reportedBy: "Usman R. (Student)",
-        verifiedStudent: true,
-        spottedAt: isoOffset(3),
-        expiresAt: new Date(now + 22 * 60_000).toISOString(),
-        status: "active",
-      },
-      {
-        _id: "spot-seed-r4",
-        _type: "liveBusSpotting",
-        _createdAt: isoOffset(6),
-        routeId: "R4",
-        stopName: "Numaish Chowrangi (M.A Jinnah Rd)",
-        lat: 24.8722,
-        lng: 67.0355,
-        crowdLevel: "standing",
-        reportedBy: "Bilal A. (Student)",
-        verifiedStudent: true,
-        spottedAt: isoOffset(6),
-        expiresAt: new Date(now + 19 * 60_000).toISOString(),
-        status: "active",
-      },
-      {
-        _id: "spot-seed-ev1",
-        _type: "liveBusSpotting",
-        _createdAt: isoOffset(9),
-        routeId: "EV1",
-        stopName: "Teen Talwar (Clifton)",
-        lat: 24.8385,
-        lng: 67.031,
-        crowdLevel: "seats",
-        reportedBy: "Saad M. (Student)",
-        verifiedStudent: true,
-        spottedAt: isoOffset(9),
-        expiresAt: new Date(now + 16 * 60_000).toISOString(),
-        status: "active",
-      },
-    ],
+    spottings: [],
     trips: [
       {
         _id: "trip-seed-1",
@@ -128,7 +83,7 @@ function createInitialSeedState(): CommuteDemoState {
         rideHailEstimatePkr: 347,
         savingsPkr: 267,
         co2SavedKg: 0.46,
-        coinsEarned: 15,
+        coinsEarned: 0,
         boardedAt: daysAgoIso(1),
         exitedAt: daysAgoIso(1),
       },
@@ -147,7 +102,7 @@ function createInitialSeedState(): CommuteDemoState {
         rideHailEstimatePkr: 284,
         savingsPkr: 204,
         co2SavedKg: 0.34,
-        coinsEarned: 15,
+        coinsEarned: 0,
         boardedAt: daysAgoIso(3),
         exitedAt: daysAgoIso(3),
       },
@@ -166,7 +121,7 @@ function createInitialSeedState(): CommuteDemoState {
         rideHailEstimatePkr: 468,
         savingsPkr: 388,
         co2SavedKg: 0.67,
-        coinsEarned: 15,
+        coinsEarned: 0,
         boardedAt: daysAgoIso(7),
         exitedAt: daysAgoIso(7),
       },
@@ -185,7 +140,7 @@ function createInitialSeedState(): CommuteDemoState {
         rideHailEstimatePkr: 531,
         savingsPkr: 451,
         co2SavedKg: 0.78,
-        coinsEarned: 15,
+        coinsEarned: 0,
         boardedAt: daysAgoIso(45),
         exitedAt: daysAgoIso(45),
       },
@@ -204,81 +159,14 @@ function createInitialSeedState(): CommuteDemoState {
         rideHailEstimatePkr: 873,
         savingsPkr: 753,
         co2SavedKg: 1.39,
-        coinsEarned: 15,
+        coinsEarned: 0,
         boardedAt: daysAgoIso(390),
         exitedAt: daysAgoIso(390),
       },
     ],
-    transactions: [
-      {
-        _id: "txn-seed-1",
-        _type: "coinTransaction",
-        _createdAt: daysAgoIso(1),
-        studentId,
-        kind: "earn_ride",
-        coinsDelta: 15,
-        description: "Verified ride on R11 (Miran Naka → Tower)",
-        createdAt: daysAgoIso(1),
-      },
-      {
-        _id: "txn-seed-2",
-        _type: "coinTransaction",
-        _createdAt: daysAgoIso(3),
-        studentId,
-        kind: "earn_ride",
-        coinsDelta: 15,
-        description: "Verified ride on R4 (Tower → Regal Chowk)",
-        createdAt: daysAgoIso(3),
-      },
-      {
-        _id: "txn-seed-3",
-        _type: "coinTransaction",
-        _createdAt: daysAgoIso(7),
-        studentId,
-        kind: "earn_alert",
-        coinsDelta: 95,
-        description: "Student onboarding bonus & verified route reports",
-        createdAt: daysAgoIso(7),
-      },
-    ],
-    chatMessages: [
-      {
-        _id: "chat-seed-1",
-        _type: "routeChatMessage",
-        _createdAt: isoOffset(14),
-        routeId: "R11",
-        studentId: "student-usman",
-        senderName: "Usman R.",
-        verifiedStudent: true,
-        tagType: "crossed",
-        message: "📍 Bus crossed Miran Naka (Lyari)",
-        createdAt: isoOffset(14),
-      },
-      {
-        _id: "chat-seed-2",
-        _type: "routeChatMessage",
-        _createdAt: isoOffset(11),
-        routeId: "R11",
-        studentId: "student-usman",
-        senderName: "Usman R.",
-        verifiedStudent: true,
-        tagType: "crowd",
-        message: "💺 Seats available — plenty of room near back door",
-        createdAt: isoOffset(11),
-      },
-      {
-        _id: "chat-seed-3",
-        _type: "routeChatMessage",
-        _createdAt: isoOffset(8),
-        routeId: "R4",
-        studentId: "student-bilal",
-        senderName: "Bilal A.",
-        verifiedStudent: true,
-        tagType: "delay",
-        message: "⚠️ Traffic delay near Numaish Chowrangi (approx +6 mins)",
-        createdAt: isoOffset(8),
-      },
-    ],
+    transactions: [],
+    chatMessages: [],
+    favorites: [],
   };
 }
 
@@ -299,16 +187,12 @@ function readState(): CommuteDemoState {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
       return seed;
     }
-    // Auto-replenish seed spottings if all spottings have expired
-    const nowMs = Date.now();
-    const hasLive = parsed.spottings?.some(
-      (s) => s.status === "active" && new Date(s.expiresAt).getTime() > nowMs
-    );
-    if (!hasLive) {
-      const freshSeed = createInitialSeedState();
-      parsed.spottings = freshSeed.spottings;
+    // Clean out any stale static/seed spottings
+    if (parsed.spottings && parsed.spottings.some((s) => s._id.startsWith("spot-seed-"))) {
+      parsed.spottings = parsed.spottings.filter((s) => !s._id.startsWith("spot-seed-"));
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
     }
+    parsed.favorites = parsed.favorites || [];
     return parsed;
   } catch {
     return createInitialSeedState();
@@ -346,23 +230,13 @@ export function getCommuteSnapshot(): CommuteDemoState {
 }
 
 /**
- * Returns non-expired active bus spottings for rendering on the live map.
- * Demo seed spottings automatically extend their TTL so pins never vanish during testing.
+ * Returns non-expired active live bus spottings.
+ * Static demo seed spottings are excluded.
  */
 export function getActiveBusSpottings(state: CommuteDemoState = readState()): LiveBusSpotting[] {
   const nowMs = Date.now();
-  return state.spottings
-    .map((s) => {
-      if (s._id.startsWith("spot-seed-") && new Date(s.expiresAt).getTime() <= nowMs) {
-        return {
-          ...s,
-          spottedAt: new Date(nowMs - 4 * 60_000).toISOString(),
-          expiresAt: new Date(nowMs + 25 * 60_000).toISOString(),
-          status: "active" as const,
-        };
-      }
-      return s;
-    })
+  return (state.spottings || [])
+    .filter((s) => !s._id.startsWith("spot-seed-"))
     .filter(
       (s) => s.status === "active" && new Date(s.expiresAt).getTime() > nowMs
     );
@@ -513,16 +387,21 @@ export function exitBus(input: ExitBusInput): ExitBusResult {
 
   const newBalance = state.profile.coinBalance + coinsEarned;
 
-  const txn = {
-    _id: makeId("txn"),
-    _type: "coinTransaction" as const,
-    _createdAt: nowIso,
-    studentId: state.profile.studentId,
-    kind: "earn_ride" as const,
-    coinsDelta: coinsEarned,
-    description: `Verified ride on ${session.routeId} (${session.boardStopName} → ${input.alightStopName})`,
-    createdAt: nowIso,
-  };
+  const nextTransactions = coinsEarned > 0
+    ? [
+        {
+          _id: makeId("txn"),
+          _type: "coinTransaction" as const,
+          _createdAt: nowIso,
+          studentId: state.profile.studentId,
+          kind: "earn_ride" as const,
+          coinsDelta: coinsEarned,
+          description: `Verified ride on ${session.routeId} (${session.boardStopName} → ${input.alightStopName})`,
+          createdAt: nowIso,
+        },
+        ...state.transactions,
+      ]
+    : state.transactions;
 
   // Mark the user's bus spotting as having reached the exit stop & keep visible briefly as arrived
   const updatedSpottings = state.spottings.map((s) =>
@@ -548,7 +427,7 @@ export function exitBus(input: ExitBusInput): ExitBusResult {
     activeBoarding: null,
     spottings: updatedSpottings,
     trips: [trip, ...state.trips],
-    transactions: [txn, ...state.transactions],
+    transactions: nextTransactions,
   });
 
   return { trip, coinsEarned, newBalance };
@@ -715,6 +594,92 @@ export function postRouteChatMessage(
 
   return { entry, coinsAwarded, newBalance };
 }
+
+/**
+ * Returns all saved favorite routes.
+ */
+export function getFavoriteRoutes(): FavoriteRoute[] {
+  const state = readState();
+  return state.favorites || [];
+}
+
+/**
+ * Checks whether a given route between origin and dest is favorited.
+ */
+export function isFavoriteRoute(
+  originName: string,
+  destName: string,
+  routeSummary: string
+): boolean {
+  const favorites = getFavoriteRoutes();
+  const cleanSummary = routeSummary.trim().toLowerCase();
+  const cleanOrigin = originName.trim().toLowerCase();
+  const cleanDest = destName.trim().toLowerCase();
+
+  return favorites.some(
+    (f) =>
+      f.routeSummary.trim().toLowerCase() === cleanSummary &&
+      f.originName.trim().toLowerCase() === cleanOrigin &&
+      f.destName.trim().toLowerCase() === cleanDest
+  );
+}
+
+/**
+ * Toggles a route in/out of favorites.
+ * Returns true if now favorited, false if removed.
+ */
+export function toggleFavoriteRoute(
+  route: Omit<FavoriteRoute, "id" | "savedAt">
+): boolean {
+  const state = readState();
+  const currentFavorites = state.favorites || [];
+
+  const cleanSummary = route.routeSummary.trim().toLowerCase();
+  const cleanOrigin = route.originName.trim().toLowerCase();
+  const cleanDest = route.destName.trim().toLowerCase();
+
+  const existingIdx = currentFavorites.findIndex(
+    (f) =>
+      f.routeSummary.trim().toLowerCase() === cleanSummary &&
+      f.originName.trim().toLowerCase() === cleanOrigin &&
+      f.destName.trim().toLowerCase() === cleanDest
+  );
+
+  if (existingIdx >= 0) {
+    // Remove
+    const updated = currentFavorites.filter((_, idx) => idx !== existingIdx);
+    writeState({
+      ...state,
+      favorites: updated,
+    });
+    return false;
+  } else {
+    // Add
+    const newFav: FavoriteRoute = {
+      ...route,
+      id: makeId("fav"),
+      savedAt: new Date().toISOString(),
+    };
+    writeState({
+      ...state,
+      favorites: [newFav, ...currentFavorites],
+    });
+    return true;
+  }
+}
+
+/**
+ * Removes a favorite route by its ID.
+ */
+export function removeFavoriteRoute(id: string): void {
+  const state = readState();
+  const currentFavorites = state.favorites || [];
+  writeState({
+    ...state,
+    favorites: currentFavorites.filter((f) => f.id !== id),
+  });
+}
+
 
 
 

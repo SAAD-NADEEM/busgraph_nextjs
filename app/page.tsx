@@ -1,22 +1,35 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronUp, Menu, Sun, Moon } from "lucide-react";
-import Map, { NavigationControl } from "react-map-gl/mapbox";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { ChevronDown, ChevronUp, Menu, Sun, Moon, Star } from "lucide-react";
+import Map, { NavigationControl, Marker } from "react-map-gl/mapbox";
 import RouteLayer from "@/components/RouteLayer";
 import WalkingLayer from "@/components/WalkingLayer";
 import SnapMarkers, { MarkerPoint } from "@/components/SnapMarkers";
 import LiveBusMarkers from "@/components/LiveBusMarkers";
 import SideMenuSheet, { MenuTab } from "@/components/SideMenuSheet";
 import SearchInput from "@/components/SearchInput";
-import AllRoutesLayer, { RouteData } from "@/components/AllRoutesLayer";
+import AllRoutesLayer, {
+  RouteData,
+  ALL_ROUTES_INTERACTIVE_LAYER_IDS,
+  RoutePopupInfo,
+} from "@/components/AllRoutesLayer";
 import { getRouteColor } from "@/lib/routeColors";
 import { getWalkingRoute } from "@/utils/walkingRoute";
+import { useAuth } from "@/context/AuthContext";
+import { useTransitTracker, CompletedTripPayload } from "@/hooks/useTransitTracker";
+import ActiveTrackerBanner from "@/components/ActiveTrackerBanner";
+import { insertUserTrip } from "@/lib/tripsService";
+import { createClient } from "@/utils/supabase/client";
+import { fetchActiveSpottings } from "@/lib/spottingService";
 import type { TransitOption } from "@/lib/routeMatcher";
-import type { CommuteDemoState } from "@/lib/commuteTypes";
+import { calculateBusFarePkr } from "@/lib/commuteTypes";
+import type { CommuteDemoState, LiveBusSpotting, FavoriteRoute } from "@/lib/commuteTypes";
 import {
   getActiveBusSpottings,
   getCommuteSnapshot,
   subscribeCommuteStore,
+  isFavoriteRoute,
+  toggleFavoriteRoute,
 } from "@/lib/commuteStore";
 import "mapbox-gl/dist/mapbox-gl.css";
 
@@ -46,6 +59,8 @@ export default function HomePage() {
   const [allRoutes, setAllRoutes] = useState<RouteData[]>([]);
   const [loadingRoutes, setLoadingRoutes] = useState(false);
   const [visibleRouteIds, setVisibleRouteIds] = useState<Set<string>>(new Set());
+  const [selectedRoutePopup, setSelectedRoutePopup] = useState<RoutePopupInfo | null>(null);
+  const [mapCursor, setMapCursor] = useState<string>("auto");
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -55,6 +70,19 @@ export default function HomePage() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [commuteState, setCommuteState] = useState<CommuteDemoState | null>(null);
   const mapRef = useRef<any>(null);
+
+  const { user, refreshTrips } = useAuth();
+
+  const handleTripCompleted = async (tripData: CompletedTripPayload) => {
+    if (user) {
+      await insertUserTrip(user.id, tripData);
+      await refreshTrips();
+    }
+  };
+
+  const tracker = useTransitTracker({
+    onTripCompleted: handleTripCompleted,
+  });
 
   useEffect(() => {
     setCommuteState(getCommuteSnapshot());
@@ -87,11 +115,85 @@ export default function HomePage() {
     }
   }, [isDark]);
 
-  const activeSpottings = commuteState ? getActiveBusSpottings(commuteState) : [];
+  const [supabaseSpottings, setSupabaseSpottings] = useState<LiveBusSpotting[]>([]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    fetchActiveSpottings().then((data) => {
+      if (data && data.length > 0) {
+        setSupabaseSpottings(data);
+      }
+    });
+
+    const channel = supabase
+      .channel("bus-spottings-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "bus_spottings" },
+        () => {
+          fetchActiveSpottings().then((data) => {
+            if (data) setSupabaseSpottings(data);
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const handleSpottingCreated = (newSpot: LiveBusSpotting) => {
+    setSupabaseSpottings((prev) => [newSpot, ...prev.filter((s) => s._id !== newSpot._id)]);
+  };
+
+  const activeSpottings: LiveBusSpotting[] = useMemo(() => {
+    const local = commuteState ? getActiveBusSpottings(commuteState) : [];
+    const dict: Record<string, LiveBusSpotting> = {};
+    local.forEach((s) => {
+      if (!s._id.startsWith("spot-seed-")) {
+        dict[s._id] = s;
+      }
+    });
+    supabaseSpottings.forEach((s) => {
+      if (!s._id.startsWith("spot-seed-")) {
+        dict[s._id] = s;
+      }
+    });
+    return Object.values(dict);
+  }, [commuteState, supabaseSpottings]);
+
   const activeBoarding = commuteState?.activeBoarding ?? null;
 
   const selectedOption =
     options.find((o) => o.id === selectedOptionId) || options[0] || null;
+
+  const [favVersion, setFavVersion] = useState(0);
+
+  const handleToggleFavorite = (opt: TransitOption, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!originCoords || !destCoords) return;
+    const routeSummary = opt.legs.map((l) => l.routeId).join(" ➔ ");
+    const estimatedFare =
+      opt.totalFarePkr ??
+      opt.legs.reduce(
+        (sum, leg) => sum + calculateBusFarePkr(leg.rideDistanceM / 1000),
+        0
+      );
+
+    toggleFavoriteRoute({
+      originName: originName || "Selected Origin",
+      destName: destName || "Selected Destination",
+      originCoords,
+      destCoords,
+      routeSummary,
+      farePkr: estimatedFare,
+      totalBusDistanceKm: opt.totalBusDistanceM / 1000,
+      totalWalkDistanceKm: opt.totalWalkDistanceM / 1000,
+      option: opt,
+    });
+    setFavVersion((v) => v + 1);
+  };
 
   const handleOpenMenuTab = (tab: MenuTab = "legend") => {
     setMenuTab(tab);
@@ -121,6 +223,7 @@ export default function HomePage() {
   };
 
   const handleReset = () => {
+    setSelectedRoutePopup(null);
     setOriginCoords(null);
     setDestCoords(null);
     setOriginName("");
@@ -199,11 +302,24 @@ export default function HomePage() {
   };
 
   const handleSelectOption = (optId: string) => {
+    setSelectedRoutePopup(null);
     setSelectedOptionId(optId);
     const chosen = options.find((o) => o.id === optId);
     if (chosen) {
       loadOptionPaths(chosen);
     }
+  };
+
+  const handleSelectFavoriteRoute = (fav: FavoriteRoute) => {
+    setOriginName(fav.originName);
+    setDestName(fav.destName);
+    setOriginCoords(fav.originCoords);
+    setDestCoords(fav.destCoords);
+    setOptions([fav.option]);
+    setSelectedOptionId(fav.option.id);
+    setIsCollapsed(false);
+    setMenuOpen(false);
+    loadOptionPaths(fav.option);
   };
 
   const handleSubmit = async () => {
@@ -356,6 +472,44 @@ export default function HomePage() {
             : "mapbox://styles/mapbox/streets-v12"
         }
         mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
+        interactiveLayerIds={anyRouteVisible ? ALL_ROUTES_INTERACTIVE_LAYER_IDS : undefined}
+        cursor={mapCursor}
+        onMouseEnter={(e) => {
+          if (e.features && e.features.length > 0) {
+            setMapCursor("pointer");
+          }
+        }}
+        onMouseLeave={() => {
+          setMapCursor("auto");
+        }}
+        onClick={(e) => {
+          const feat = e.features?.[0];
+          if (feat && feat.properties && feat.properties.routeId) {
+            const p = feat.properties;
+            let lng = e.lngLat.lng;
+            let lat = e.lngLat.lat;
+            if (feat.geometry.type === "Point") {
+              const coords = (feat.geometry as any).coordinates;
+              lng = coords[0];
+              lat = coords[1];
+            }
+            setSelectedRoutePopup({
+              routeId: p.routeId,
+              baseId: p.baseId || p.routeId,
+              name: p.name,
+              label: p.label || p.name,
+              startStop: p.startStop,
+              endStop: p.endStop,
+              endpointType: p.endpointType,
+              stopName: p.stopName,
+              totalKm: Number(p.totalKm) || 0,
+              lng,
+              lat,
+            });
+          } else {
+            setSelectedRoutePopup(null);
+          }
+        }}
       >
         <NavigationControl position="bottom-right" />
 
@@ -383,7 +537,106 @@ export default function HomePage() {
         {/* Markers */}
         <SnapMarkers markers={markers} />
         <LiveBusMarkers spottings={activeSpottings} dark={isDark} />
+
+        {/* Route Info Box on click of route polyline or terminal pins */}
+        {selectedRoutePopup && (
+          <Marker
+            longitude={selectedRoutePopup.lng}
+            latitude={selectedRoutePopup.lat}
+            anchor="bottom"
+            offset={[0, -10]}
+            style={{ zIndex: 100 }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: "220px",
+                padding: "10px 12px",
+                borderRadius: "10px",
+                background: "var(--card)",
+                backdropFilter: "blur(12px)",
+                border: "1px solid var(--border)",
+                color: "var(--foreground)",
+                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
+                fontSize: "12px",
+                fontFamily: "inherit",
+              }}
+            >
+              {/* Header: Bus Name & Total Kms + Close button */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  paddingBottom: "6px",
+                  marginBottom: "6px",
+                  borderBottom: "1px solid var(--border)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "baseline", gap: "6px" }}>
+                  <span style={{ fontWeight: 700, fontSize: "13px", color: "var(--foreground)" }}>
+                    {selectedRoutePopup.baseId}
+                  </span>
+                  <span style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
+                    {selectedRoutePopup.totalKm} km
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRoutePopup(null)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: "var(--muted-foreground)",
+                    cursor: "pointer",
+                    fontSize: "13px",
+                    padding: "0 2px",
+                    lineHeight: 1,
+                  }}
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Start & End stops */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "3px", fontSize: "11px", lineHeight: 1.35 }}>
+                <div>
+                  <span style={{ color: "var(--muted-foreground)" }}>Start: </span>
+                  <span style={{ color: "var(--foreground)", fontWeight: 500 }}>
+                    {selectedRoutePopup.startStop}
+                  </span>
+                </div>
+                <div>
+                  <span style={{ color: "var(--muted-foreground)" }}>End: </span>
+                  <span style={{ color: "var(--foreground)", fontWeight: 500 }}>
+                    {selectedRoutePopup.endStop}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </Marker>
+        )}
       </Map>
+
+      {/* ── Active Passive Transit Detection Banner ── */}
+      <ActiveTrackerBanner
+        isTracking={tracker.isTracking}
+        isBannerVisible={tracker.isBannerVisible}
+        trackingState={tracker.trackingState}
+        context={tracker.context}
+        movementClass={tracker.movementClass}
+        currentSpeedKmh={tracker.currentSpeedKmh}
+        sustainedSeconds={tracker.sustainedSeconds}
+        elapsedSeconds={tracker.elapsedSeconds}
+        detectedBoardStop={tracker.detectedBoardStop}
+        detectedAlightStop={tracker.detectedAlightStop}
+        gpsError={tracker.gpsError}
+        onManualBoard={tracker.manualConfirmBoarding}
+        onConfirmAlight={() => tracker.confirmAlighting("user_tap")}
+        onHide={tracker.hideBanner}
+        onCancel={tracker.cancelTracking}
+      />
 
       {/* Floating Theme Toggle (Dark / Light) */}
       <button
@@ -435,9 +688,23 @@ export default function HomePage() {
         aria-label="Open menu"
       >
         <Menu size={20} />
+        {tracker.isTracking && (
+          <span
+            style={{
+              position: "absolute",
+              top: 6,
+              right: 6,
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              background: "var(--primary)",
+              boxShadow: "0 0 6px var(--primary)",
+            }}
+          />
+        )}
       </button>
 
-      {/* Unified Side Menu with Tabs (Routes, Dashboard, Live Buses, Coins, Route Chat) */}
+      {/* Unified Side Menu with Tabs (Routes, Dashboard, Live Buses, Coins) */}
       <SideMenuSheet
         open={menuOpen}
         onOpenChange={setMenuOpen}
@@ -453,12 +720,32 @@ export default function HomePage() {
         spottings={activeSpottings}
         coinBalance={commuteState?.profile.coinBalance ?? 0}
         transactions={commuteState?.transactions ?? []}
-        chatMessages={commuteState?.chatMessages ?? []}
         selectedOption={selectedOption}
         onFocusLocation={(lat, lng) => {
           mapRef.current?.flyTo({ center: [lng, lat], zoom: 14, duration: 700 });
         }}
+        activeTracker={{
+          isTracking: tracker.isTracking,
+          isBannerVisible: tracker.isBannerVisible,
+          trackingState: tracker.trackingState,
+          context: tracker.context,
+          currentSpeedKmh: tracker.currentSpeedKmh,
+          movementClass: tracker.movementClass,
+          elapsedSeconds: tracker.elapsedSeconds,
+          sustainedSeconds: tracker.sustainedSeconds,
+          detectedBoardStop: tracker.detectedBoardStop,
+          detectedAlightStop: tracker.detectedAlightStop,
+          gpsError: tracker.gpsError,
+          onShowOnMap: () => {
+            tracker.showBanner();
+            setMenuOpen(false);
+          },
+          onCancelTracking: tracker.cancelTracking,
+          onConfirmAlight: () => tracker.confirmAlighting("user_tap"),
+        }}
         dark={isDark}
+        onSpottingCreated={handleSpottingCreated}
+        onSelectFavoriteRoute={handleSelectFavoriteRoute}
       />
 
       {/* ── Collapsed Floating Summary Panel ─────────────────────── */}
@@ -763,6 +1050,13 @@ export default function HomePage() {
                 {options.map((opt, idx) => {
                   const isSelected = opt.id === selectedOptionId;
                   const isTransfer = opt.type === "transfer";
+                  const routeSummary = opt.legs.map((l) => l.routeId).join(" ➔ ");
+                  const isFav = isFavoriteRoute(
+                    originName || "Selected Origin",
+                    destName || "Selected Destination",
+                    routeSummary
+                  );
+
                   return (
                     <button
                       key={opt.id}
@@ -779,7 +1073,8 @@ export default function HomePage() {
                           : "var(--card)",
                         cursor: "pointer",
                         textAlign: "left",
-                        minWidth: 110,
+                        minWidth: 120,
+                        position: "relative",
                       }}
                     >
                       <div
@@ -795,7 +1090,25 @@ export default function HomePage() {
                             : "var(--muted-foreground)",
                         }}
                       >
-                        <span>Option {idx + 1}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                          <span>Option {idx + 1}</span>
+                          <span
+                            onClick={(e) => handleToggleFavorite(opt, e)}
+                            title={isFav ? "Remove from favorites" : "Save to favorites"}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              cursor: "pointer",
+                              padding: "2px",
+                              borderRadius: "4px",
+                            }}
+                          >
+                            <Star
+                              size={12}
+                              className={isFav ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}
+                            />
+                          </span>
+                        </div>
                         {(opt.needsFeeder || opt.isHighWalk) && (
                           <span
                             style={{
@@ -861,39 +1174,73 @@ export default function HomePage() {
                 }}
               >
                 {/* Option Header */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    borderBottom: "1px solid var(--border)",
-                    paddingBottom: 8,
-                    marginBottom: 10,
-                  }}
-                >
-                  <span
-                    style={{
-                      fontWeight: 700,
-                      color: "var(--foreground)",
-                      fontSize: "14px",
-                    }}
-                  >
-                    {selectedOption.type === "direct" ? "Direct Journey" : "Transfer Journey"}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      background: "var(--muted)",
-                      color: "var(--foreground)",
-                      border: "1px solid var(--border)",
-                      padding: "2px 8px",
-                      borderRadius: 12,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {selectedOption.type === "direct" ? "1 Bus" : "2 Buses (1 Switch)"}
-                  </span>
-                </div>
+                {(() => {
+                  const currentSummary = selectedOption.legs.map((l) => l.routeId).join(" ➔ ");
+                  const isCurrentFav = isFavoriteRoute(
+                    originName || "Selected Origin",
+                    destName || "Selected Destination",
+                    currentSummary
+                  );
+
+                  return (
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        borderBottom: "1px solid var(--border)",
+                        paddingBottom: 8,
+                        marginBottom: 10,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          color: "var(--foreground)",
+                          fontSize: "14px",
+                        }}
+                      >
+                        {selectedOption.type === "direct" ? "Direct Journey" : "Transfer Journey"}
+                      </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleFavorite(selectedOption, e)}
+                          title={isCurrentFav ? "Remove from favorites" : "Save to favorites"}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 4,
+                            background: isCurrentFav ? "rgba(245, 158, 11, 0.15)" : "var(--muted)",
+                            border: isCurrentFav ? "1px solid #f59e0b" : "1px solid var(--border)",
+                            color: isCurrentFav ? "#f59e0b" : "var(--foreground)",
+                            borderRadius: "999px",
+                            padding: "2px 8px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <Star size={11} className={isCurrentFav ? "fill-amber-400 text-amber-400" : ""} />
+                          <span>{isCurrentFav ? "Saved" : "Favorite"}</span>
+                        </button>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            background: "var(--muted)",
+                            color: "var(--foreground)",
+                            border: "1px solid var(--border)",
+                            padding: "2px 8px",
+                            borderRadius: 12,
+                            fontWeight: 600,
+                          }}
+                        >
+                          {selectedOption.type === "direct" ? "1 Bus" : "2 Buses (1 Switch)"}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Step 1: First-mile leg (walk or feeder) with explicit stop name */}
                 <div style={{ padding: "6px 0", color: "var(--muted-foreground)" }}>
@@ -1046,18 +1393,38 @@ export default function HomePage() {
                   </span>
                 </div>
 
-                {/* Quick Step-1 Board / Exit CTA tied to active route */}
+                {/* 4-Layer Passive Transit Detection Trigger */}
                 <button
                   type="button"
-                  onClick={() => handleOpenMenuTab("tracker")}
+                  onClick={() => {
+                    if (!selectedOption) return;
+                    const firstLeg = selectedOption.legs[0];
+                    const lastLeg = selectedOption.legs[selectedOption.legs.length - 1];
+
+                    const stopsOnRoute = [
+                      { name: firstLeg.boardStopName, point: firstLeg.boardPoint },
+                      ...selectedOption.legs.map((l) => ({ name: l.alightStopName, point: l.alightPoint })),
+                      ...selectedOption.legs.map((l) => ({ name: l.boardStopName, point: l.boardPoint })),
+                    ];
+
+                    tracker.startTracking({
+                      routeId: firstLeg.routeId,
+                      boardStop: { name: firstLeg.boardStopName, point: firstLeg.boardPoint },
+                      alightStop: { name: lastLeg.alightStopName, point: lastLeg.alightPoint },
+                      stopsOnRoute,
+                      busDistanceKm: selectedOption.totalBusDistanceM / 1000,
+                      walkDistanceKm: selectedOption.totalWalkDistanceM / 1000,
+                    });
+                    setIsCollapsed(true);
+                  }}
                   style={{
                     marginTop: "10px",
                     width: "100%",
-                    padding: "8px 10px",
+                    padding: "9px 12px",
                     borderRadius: "8px",
                     border: "none",
-                    background: "var(--primary)",
-                    color: "var(--primary-foreground)",
+                    background: tracker.isTracking ? "var(--secondary)" : "var(--foreground)",
+                    color: tracker.isTracking ? "var(--foreground)" : "var(--background)",
                     fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
@@ -1067,28 +1434,9 @@ export default function HomePage() {
                     gap: 6,
                   }}
                 >
-                  {activeBoarding
-                    ? `Riding ${activeBoarding?.routeId} — Tap When You Exit (+15 Coins)`
-                    : `Boarded ${selectedOption.legs[0].routeId}? Broadcast Live Location`}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenMenuTab("chat")}
-                  style={{
-                    marginTop: "6px",
-                    width: "100%",
-                    padding: "7px 10px",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border)",
-                    background: "var(--card)",
-                    color: "var(--foreground)",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Open #{selectedOption.legs[0].routeId}-chat Commuter Channel
+                  {tracker.isTracking
+                    ? `Tracking Active: Route ${tracker.context?.routeId} (${tracker.currentSpeedKmh} km/h)`
+                    : `Start Tracking Route ${selectedOption.legs[0].routeId}`}
                 </button>
               </div>
             );

@@ -5,6 +5,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { cn } from "@/lib/utils";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import InstallButton from "@/components/InstallButton";
+import { AuthProvider } from "@/context/AuthContext";
 
 const notoSansHeading = Noto_Sans({
   subsets: ["latin"],
@@ -62,9 +63,11 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col">
-        <ServiceWorkerRegistration />
-        <InstallButton />
-        {children}
+        <AuthProvider>
+          <ServiceWorkerRegistration />
+          <InstallButton />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

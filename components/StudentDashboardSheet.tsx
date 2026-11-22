@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { Star, Trash2, Navigation, Play } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -15,14 +16,20 @@ import {
   CASHOUT_THRESHOLD_COINS,
   COIN_VALUE_PKR,
   CommuteTrip,
+  FavoriteRoute,
   formatTimeAgo,
   StudentProfile,
 } from "@/lib/commuteTypes";
+import { getFavoriteRoutes, removeFavoriteRoute, subscribeCommuteStore } from "@/lib/commuteStore";
+import { getRouteColor } from "@/lib/routeColors";
+import type { ActiveTrackingSession } from "./SideMenuSheet";
 
 export interface StudentDashboardViewProps {
   profile: StudentProfile | null;
   trips: CommuteTrip[];
+  activeTracker?: ActiveTrackingSession | null;
   onOpenRewards?: () => void;
+  onSelectFavoriteRoute?: (fav: FavoriteRoute) => void;
   dark?: boolean;
 }
 
@@ -35,9 +42,19 @@ const TIMEFRAME_OPTIONS: { id: DashboardTimeframe; label: string }[] = [
 export function StudentDashboardView({
   profile,
   trips,
+  activeTracker,
   onOpenRewards,
+  onSelectFavoriteRoute,
 }: StudentDashboardViewProps) {
   const [timeframe, setTimeframe] = useState<DashboardTimeframe>("month");
+  const [favorites, setFavorites] = useState<FavoriteRoute[]>([]);
+
+  useEffect(() => {
+    setFavorites(getFavoriteRoutes());
+    return subscribeCommuteStore(() => {
+      setFavorites(getFavoriteRoutes());
+    });
+  }, []);
 
   const metrics = useMemo(
     () => computeDashboardMetrics(trips, timeframe),
@@ -57,20 +74,20 @@ export function StudentDashboardView({
     {
       label: "Money Spent",
       value: `Rs. ${metrics.totalFarePkr.toLocaleString()}`,
-      sub: `${metrics.tripCount} verified bus ride${metrics.tripCount === 1 ? "" : "s"}`,
+      sub: "Total transit fare paid",
     },
     {
-      label: "Saved vs Ride-Hail",
-      value: `Rs. ${metrics.totalSavingsPkr.toLocaleString()}`,
-      sub: `vs Rs. ${metrics.totalRideHailPkr.toLocaleString()} ride-hail`,
+      label: "Total Trips",
+      value: `${metrics.tripCount}`,
+      sub: `${metrics.tripCount === 1 ? "Verified ride" : "Verified rides"} logged`,
     },
     {
       label: "Bus Distance",
       value: `${metrics.totalBusKm.toFixed(2)} km`,
-      sub: "Rapid & EV transit legs",
+      sub: "Transit legs traveled",
     },
     {
-      label: "Walked",
+      label: "Walk Distance",
       value: `${metrics.totalWalkKm.toFixed(2)} km`,
       sub: "First & last-mile steps",
     },
@@ -89,6 +106,308 @@ export function StudentDashboardView({
         color: "var(--foreground)",
       }}
     >
+      {/* ── Active Transit Session in Progress (Tracked in Background) ── */}
+      {activeTracker?.isTracking && activeTracker.context && (
+        <div
+          style={{
+            padding: "14px",
+            borderRadius: "12px",
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: "var(--primary)",
+                  boxShadow: "0 0 8px var(--primary)",
+                }}
+              />
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.5px",
+                  color: "var(--muted-foreground)",
+                }}
+              >
+                Active Transit Session
+              </span>
+              <span
+                style={{
+                  background: "var(--secondary)",
+                  border: "1px solid var(--border)",
+                  padding: "1px 6px",
+                  borderRadius: "4px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: "var(--foreground)",
+                }}
+              >
+                {activeTracker.context.routeId}
+              </span>
+            </div>
+            <span
+              style={{
+                fontSize: "12px",
+                fontFamily: "monospace",
+                fontWeight: 700,
+                color: "var(--foreground)",
+              }}
+            >
+              {Math.floor(activeTracker.elapsedSeconds / 60)
+                .toString()
+                .padStart(2, "0")}
+              :
+              {(activeTracker.elapsedSeconds % 60).toString().padStart(2, "0")}
+            </span>
+          </div>
+
+          <div
+            style={{
+              padding: "10px",
+              borderRadius: "8px",
+              background: "var(--secondary)",
+              border: "1px solid var(--border)",
+              fontSize: "12px",
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
+            }}
+          >
+            <div style={{ fontWeight: 700, color: "var(--foreground)" }}>
+              {activeTracker.context.boardStop.name} ➔ {activeTracker.context.alightStop.name}
+            </div>
+            <div style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
+              Status:{" "}
+              {activeTracker.trackingState === "ON_BOARD"
+                ? "On Board Bus"
+                : activeTracker.trackingState === "AT_STOP"
+                ? "At Stop"
+                : activeTracker.trackingState === "CONFIRMING_BOARDING"
+                ? "Confirming Boarding"
+                : activeTracker.trackingState === "ALIGHT_PROMPT"
+                ? "Alighting Detected"
+                : "Approaching Stop"}{" "}
+              • {activeTracker.currentSpeedKmh} km/h ({activeTracker.movementClass})
+            </div>
+            {activeTracker.gpsError && (
+              <div style={{ fontSize: "11px", color: "var(--destructive)", marginTop: 2 }}>
+                GPS Warning: {activeTracker.gpsError}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <button
+              type="button"
+              onClick={activeTracker.onShowOnMap}
+              style={{
+                padding: "8px 10px",
+                borderRadius: "8px",
+                background: "var(--foreground)",
+                color: "var(--background)",
+                border: "none",
+                fontSize: "11px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Show on Map
+            </button>
+            <button
+              type="button"
+              onClick={activeTracker.onCancelTracking}
+              style={{
+                padding: "8px 10px",
+                borderRadius: "8px",
+                background: "var(--secondary)",
+                color: "var(--destructive)",
+                border: "1px solid var(--border)",
+                fontSize: "11px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Cancel Tracking
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={activeTracker.onConfirmAlight}
+            style={{
+              width: "100%",
+              padding: "8px 10px",
+              borderRadius: "8px",
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
+              border: "none",
+              fontSize: "11px",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Complete &amp; Log Ride Now
+          </button>
+        </div>
+      )}
+
+      {/* ── Favorite Commute Routes Section ───────────────── */}
+      <div
+        style={{
+          padding: "14px",
+          borderRadius: "12px",
+          background: "var(--card)",
+          border: "1px solid var(--border)",
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <Star size={14} className="fill-amber-400 text-amber-400" />
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 800,
+                textTransform: "uppercase",
+                letterSpacing: "0.5px",
+                color: "var(--muted-foreground)",
+              }}
+            >
+              Favorite Routes ({favorites.length})
+            </span>
+          </div>
+        </div>
+
+        {favorites.length === 0 ? (
+          <div
+            style={{
+              fontSize: "12px",
+              color: "var(--muted-foreground)",
+              padding: "12px",
+              textAlign: "center",
+              background: "var(--secondary)",
+              borderRadius: "8px",
+              border: "1px dashed var(--border)",
+              lineHeight: 1.5,
+            }}
+          >
+            No favorite routes saved yet. Search any destination and tap the <strong>⭐</strong> button on a route to save it here for 1-tap tracking!
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {favorites.map((fav) => {
+              const primaryRoute = fav.routeSummary.split("➔")[0].trim();
+              const badgeColor = getRouteColor(primaryRoute);
+
+              return (
+                <div
+                  key={fav.id}
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: "10px",
+                    background: "var(--secondary)",
+                    border: "1px solid var(--border)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span
+                        style={{
+                          background: badgeColor,
+                          color: "white",
+                          fontWeight: 800,
+                          fontSize: "11px",
+                          padding: "2px 7px",
+                          borderRadius: "999px",
+                        }}
+                      >
+                        {fav.routeSummary}
+                      </span>
+                      <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--foreground)" }}>
+                        Rs. {fav.farePkr}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => removeFavoriteRoute(fav.id)}
+                      title="Remove from favorites"
+                      style={{
+                        background: "transparent",
+                        border: "none",
+                        color: "var(--muted-foreground)",
+                        cursor: "pointer",
+                        padding: 4,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+
+                  <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--foreground)" }}>
+                    {fav.originName} ➔ {fav.destName}
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginTop: 2,
+                    }}
+                  >
+                    <span style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
+                      {fav.totalBusDistanceKm.toFixed(1)} km bus • {fav.totalWalkDistanceKm.toFixed(1)} km walk
+                    </span>
+
+                    {onSelectFavoriteRoute && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectFavoriteRoute(fav)}
+                        style={{
+                          padding: "4px 9px",
+                          borderRadius: "6px",
+                          background: "var(--foreground)",
+                          color: "var(--background)",
+                          border: "none",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <Play size={10} className="fill-current" />
+                        <span>Load &amp; Track</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* ── Timeframe Filter Pills ────────────────────────── */}
       <div
         style={{
@@ -281,7 +600,7 @@ export function StudentDashboardView({
         )}
       </div>
 
-      {/* ── Carbon Footprint & Primary Line Card ────────────── */}
+      {/* ── Route Network Usage Card ────────────── */}
       <div
         style={{
           padding: "14px",
@@ -296,10 +615,12 @@ export function StudentDashboardView({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <div style={{ fontSize: "11px", fontWeight: 700, color: "var(--muted-foreground)" }}>
-              CARBON FOOTPRINT REDUCTION
+              ROUTE NETWORK USAGE
             </div>
             <div style={{ fontSize: "18px", fontWeight: 800, color: "var(--foreground)", marginTop: 2 }}>
-              {metrics.totalCo2SavedKg.toFixed(2)} kg CO₂ saved
+              {metrics.routeBreakdown.length > 0
+                ? `${metrics.routeBreakdown.length} Route${metrics.routeBreakdown.length === 1 ? "" : "s"} Used`
+                : "No Route Activity"}
             </div>
           </div>
 
@@ -327,8 +648,8 @@ export function StudentDashboardView({
           )}
         </div>
 
-        {/* Route Breakdown Bars */}
-        {metrics.routeBreakdown.length > 0 && (
+        {/* Route Breakdown Bars or Zero State */}
+        {metrics.routeBreakdown.length > 0 ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}>
             {metrics.routeBreakdown.map((rb) => (
               <div key={rb.routeId} style={{ fontSize: "11px" }}>
@@ -359,6 +680,10 @@ export function StudentDashboardView({
                 </div>
               </div>
             ))}
+          </div>
+        ) : (
+          <div style={{ fontSize: "12px", color: "var(--muted-foreground)", marginTop: 2 }}>
+            No transit routes traveled in this timeframe yet.
           </div>
         )}
       </div>
@@ -459,7 +784,7 @@ export function StudentDashboardView({
                     {trip.routeId}
                   </span>
                   <span style={{ color: "var(--foreground)", fontWeight: 700 }}>
-                    +{trip.coinsEarned} coins • Saved Rs. {trip.savingsPkr}
+                    Rs. {trip.farePkr}
                   </span>
                 </div>
                 <div style={{ color: "var(--foreground)", fontWeight: 600, marginTop: 4 }}>
@@ -483,6 +808,7 @@ interface StudentDashboardSheetProps {
   profile: StudentProfile | null;
   trips: CommuteTrip[];
   onOpenRewards?: () => void;
+  onSelectFavoriteRoute?: (fav: FavoriteRoute) => void;
   dark?: boolean;
 }
 
@@ -492,6 +818,7 @@ export default function StudentDashboardSheet({
   profile,
   trips,
   onOpenRewards,
+  onSelectFavoriteRoute,
 }: StudentDashboardSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -506,12 +833,12 @@ export default function StudentDashboardSheet({
           <SheetTitle
             className="text-base font-bold flex items-center gap-2 text-foreground"
           >
-            Student Commute Dashboard
+            Commute Dashboard
           </SheetTitle>
           <SheetDescription
             className="text-xs flex items-center gap-2 text-muted-foreground"
           >
-            <span>{profile?.displayName ?? "Student Commuter"}</span>
+            <span>{profile?.displayName ?? "Commuter"}</span>
             {profile?.verifiedStudent && (
               <span
                 style={{
@@ -536,6 +863,10 @@ export default function StudentDashboardSheet({
           onOpenRewards={() => {
             onOpenChange(false);
             onOpenRewards?.();
+          }}
+          onSelectFavoriteRoute={(fav) => {
+            onOpenChange(false);
+            onSelectFavoriteRoute?.(fav);
           }}
         />
       </SheetContent>

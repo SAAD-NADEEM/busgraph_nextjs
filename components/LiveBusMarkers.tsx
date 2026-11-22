@@ -80,8 +80,10 @@ export default function LiveBusMarkers({ spottings, dark = true }: LiveBusMarker
                     </button>
                   </div>
 
-                  <div style={{ fontWeight: 600, marginBottom: 3, lineHeight: 1.3 }}>
-                    {spot.stopName}
+                  <div style={{ fontWeight: 600, marginBottom: 3, lineHeight: 1.3, fontSize: "12px" }}>
+                    {spot.stopName && !spot.stopName.startsWith("GPS") && !spot.stopName.startsWith("Live Pin")
+                      ? spot.stopName
+                      : `${spot.lat.toFixed(4)}° N, ${spot.lng.toFixed(4)}° E`}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "11px", marginBottom: 4 }}>
                     <span
@@ -95,6 +97,43 @@ export default function LiveBusMarkers({ spottings, dark = true }: LiveBusMarker
                     />
                     <span style={{ color: crowd.color, fontWeight: 600 }}>{crowd.label}</span>
                   </div>
+
+                  {spot.photoUrl && (
+                    <div
+                      style={{
+                        margin: "6px 0",
+                        borderRadius: "6px",
+                        overflow: "hidden",
+                        border: "1px solid var(--border)",
+                        background: "var(--muted)",
+                      }}
+                    >
+                      <img
+                        src={spot.photoUrl}
+                        alt={`Live bus ${spot.routeId}`}
+                        style={{
+                          width: "100%",
+                          height: "90px",
+                          objectFit: "cover",
+                          display: "block",
+                        }}
+                      />
+                      <div
+                        style={{
+                          padding: "3px 6px",
+                          background: "var(--secondary)",
+                          fontSize: "9px",
+                          color: "var(--foreground)",
+                          fontWeight: 700,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <span>Live Camera Photo Verified</span>
+                      </div>
+                    </div>
+                  )}
                   <div
                     style={{
                       display: "flex",
@@ -121,7 +160,7 @@ export default function LiveBusMarkers({ spottings, dark = true }: LiveBusMarker
                   e.stopPropagation();
                   setSelectedId(isOpen ? null : spot._id);
                 }}
-                title={`${spot.routeId} spotted at ${spot.stopName} (${formatTimeAgo(spot.spottedAt)})`}
+                title={`${spot.routeId} live spot (${spot.lat.toFixed(4)}, ${spot.lng.toFixed(4)}) - ${formatTimeAgo(spot.spottedAt)}`}
                 style={{
                   position: "relative",
                   display: "flex",
