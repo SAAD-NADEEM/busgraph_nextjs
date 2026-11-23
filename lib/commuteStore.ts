@@ -30,7 +30,7 @@ import {
   RouteChatMessage,
 } from "./commuteTypes";
 
-const STORE_KEY = "busgraph_commute_store_v1";
+const STORAGE_KEY = "busgraph_commute_store_v1";
 const STORE_EVENT = "busgraph:store-updated";
 const STORE_VERSION = 8;
 
