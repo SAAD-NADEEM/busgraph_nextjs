@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { ChevronDown, ChevronUp, Menu, Sun, Moon, Star } from "lucide-react";
-import Map, { NavigationControl, Marker } from "react-map-gl/mapbox";
+import Map, { GeolocateControl, NavigationControl, Marker } from "react-map-gl/mapbox";
 import RouteLayer from "@/components/RouteLayer";
 import WalkingLayer from "@/components/WalkingLayer";
 import SnapMarkers, { MarkerPoint } from "@/components/SnapMarkers";
@@ -20,12 +20,12 @@ import { useTransitTracker, CompletedTripPayload } from "@/hooks/useTransitTrack
 import ActiveTrackerBanner from "@/components/ActiveTrackerBanner";
 import { insertUserTrip } from "@/lib/tripsService";
 import { createClient } from "@/utils/supabase/client";
-import { fetchActiveSpottings } from "@/lib/spottingService";
+import { fetchActiveLiveBuses, type LiveDriverBus } from "@/lib/driverService";
+import { watchResilientPosition } from "@/lib/geolocation";
 import type { TransitOption } from "@/lib/routeMatcher";
 import { calculateBusFarePkr } from "@/lib/commuteTypes";
-import type { CommuteDemoState, LiveBusSpotting, FavoriteRoute } from "@/lib/commuteTypes";
+import type { CommuteDemoState, FavoriteRoute } from "@/lib/commuteTypes";
 import {
-  getActiveBusSpottings,
   getCommuteSnapshot,
   subscribeCommuteStore,
   isFavoriteRoute,
@@ -115,24 +115,63 @@ export default function HomePage() {
     }
   }, [isDark]);
 
-  const [supabaseSpottings, setSupabaseSpottings] = useState<LiveBusSpotting[]>([]);
+  const [liveDriverBuses, setLiveDriverBuses] = useState<LiveDriverBus[]>([]);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+
+  useEffect(() => {
+    let stopWatch: (() => void) | null = null;
+    let cancelled = false;
+
+    const startIfGranted = () => {
+      if (cancelled || stopWatch) return;
+      stopWatch = watchResilientPosition(
+        (point) => {
+          setUserLocation({ lat: point.lat, lng: point.lng });
+        },
+        () => {}
+      );
+    };
+
+    if (typeof navigator !== "undefined" && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "geolocation" })
+        .then((status) => {
+          if (status.state === "granted") {
+            startIfGranted();
+          }
+          status.onchange = () => {
+            if (status.state === "granted") {
+              startIfGranted();
+            } else if (stopWatch) {
+              stopWatch();
+              stopWatch = null;
+              setUserLocation(null);
+            }
+          };
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+      if (stopWatch) stopWatch();
+    };
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
-    fetchActiveSpottings().then((data) => {
-      if (data && data.length > 0) {
-        setSupabaseSpottings(data);
-      }
+    fetchActiveLiveBuses().then((data) => {
+      setLiveDriverBuses(data);
     });
 
     const channel = supabase
-      .channel("bus-spottings-realtime")
+      .channel("live-buses-realtime")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "bus_spottings" },
+        { event: "*", schema: "public", table: "live_buses" },
         () => {
-          fetchActiveSpottings().then((data) => {
-            if (data) setSupabaseSpottings(data);
+          fetchActiveLiveBuses().then((data) => {
+            setLiveDriverBuses(data);
           });
         }
       )
@@ -142,26 +181,6 @@ export default function HomePage() {
       supabase.removeChannel(channel);
     };
   }, []);
-
-  const handleSpottingCreated = (newSpot: LiveBusSpotting) => {
-    setSupabaseSpottings((prev) => [newSpot, ...prev.filter((s) => s._id !== newSpot._id)]);
-  };
-
-  const activeSpottings: LiveBusSpotting[] = useMemo(() => {
-    const local = commuteState ? getActiveBusSpottings(commuteState) : [];
-    const dict: Record<string, LiveBusSpotting> = {};
-    local.forEach((s) => {
-      if (!s._id.startsWith("spot-seed-")) {
-        dict[s._id] = s;
-      }
-    });
-    supabaseSpottings.forEach((s) => {
-      if (!s._id.startsWith("spot-seed-")) {
-        dict[s._id] = s;
-      }
-    });
-    return Object.values(dict);
-  }, [commuteState, supabaseSpottings]);
 
   const activeBoarding = commuteState?.activeBoarding ?? null;
 
@@ -511,6 +530,12 @@ export default function HomePage() {
           }
         }}
       >
+        <GeolocateControl
+          position="bottom-right"
+          trackUserLocation
+          showUserHeading
+          positionOptions={{ enableHighAccuracy: true, timeout: 10000 }}
+        />
         <NavigationControl position="bottom-right" />
 
         {/* Global route catalog */}
@@ -535,8 +560,28 @@ export default function HomePage() {
         ))}
 
         {/* Markers */}
+        {userLocation && (
+          <Marker
+            longitude={userLocation.lng}
+            latitude={userLocation.lat}
+            anchor="center"
+            style={{ zIndex: 6 }}
+          >
+            <div
+              title="Your current location"
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: "50%",
+                background: "#3b82f6",
+                border: "2.5px solid #ffffff",
+                boxShadow: "0 0 0 4px rgba(59, 130, 246, 0.25), 0 2px 6px rgba(0,0,0,0.4)",
+              }}
+            />
+          </Marker>
+        )}
         <SnapMarkers markers={markers} />
-        <LiveBusMarkers spottings={activeSpottings} dark={isDark} />
+        <LiveBusMarkers buses={liveDriverBuses} dark={isDark} />
 
         {/* Route Info Box on click of route polyline or terminal pins */}
         {selectedRoutePopup && (
@@ -704,7 +749,7 @@ export default function HomePage() {
         )}
       </button>
 
-      {/* Unified Side Menu with Tabs (Routes, Dashboard, Live Buses, Coins) */}
+      {/* Unified Side Menu with Tabs (Routes, Dashboard) */}
       <SideMenuSheet
         open={menuOpen}
         onOpenChange={setMenuOpen}
@@ -717,9 +762,6 @@ export default function HomePage() {
         profile={commuteState?.profile ?? null}
         trips={commuteState?.trips ?? []}
         activeBoarding={activeBoarding}
-        spottings={activeSpottings}
-        coinBalance={commuteState?.profile.coinBalance ?? 0}
-        transactions={commuteState?.transactions ?? []}
         selectedOption={selectedOption}
         onFocusLocation={(lat, lng) => {
           mapRef.current?.flyTo({ center: [lng, lat], zoom: 14, duration: 700 });
@@ -744,7 +786,6 @@ export default function HomePage() {
           onConfirmAlight: () => tracker.confirmAlighting("user_tap"),
         }}
         dark={isDark}
-        onSpottingCreated={handleSpottingCreated}
         onSelectFavoriteRoute={handleSelectFavoriteRoute}
       />
 

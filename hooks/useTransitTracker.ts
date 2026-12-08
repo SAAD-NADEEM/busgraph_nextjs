@@ -11,6 +11,7 @@ import {
   TransitTrackingContext,
   calculatePbsFare,
 } from "@/lib/transitDetector";
+import { watchResilientPosition } from "@/lib/geolocation";
 
 export interface CompletedTripPayload {
   route_id: string;
@@ -43,7 +44,7 @@ export function useTransitTracker({ onTripCompleted }: UseTransitTrackerOptions 
   const [detectedAlightStop, setDetectedAlightStop] = useState<DetectionStop | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
 
-  const watchIdRef = useRef<number | null>(null);
+  const stopWatchRef = useRef<(() => void) | null>(null);
   const speedSmootherRef = useRef(new SpeedSmoother(5));
   const boardTimeRef = useRef<Date | null>(null);
   const sustainedTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -52,9 +53,9 @@ export function useTransitTracker({ onTripCompleted }: UseTransitTrackerOptions 
 
   // Stop tracking and clean timers
   const cleanup = useCallback(() => {
-    if (watchIdRef.current !== null && typeof navigator !== "undefined") {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
+    if (stopWatchRef.current) {
+      stopWatchRef.current();
+      stopWatchRef.current = null;
     }
     if (sustainedTimerRef.current) {
       clearInterval(sustainedTimerRef.current);
@@ -154,24 +155,20 @@ export function useTransitTracker({ onTripCompleted }: UseTransitTrackerOptions 
       setDetectedAlightStop(null);
       boardTimeRef.current = null;
 
-      if (typeof window === "undefined" || !navigator.geolocation) {
-        setGpsError("Geolocation is not supported by your browser.");
-        return;
-      }
-
-      watchIdRef.current = navigator.geolocation.watchPosition(
-        (position) => {
-          const rawSpeed = position.coords.speed ?? 0;
+      stopWatchRef.current = watchResilientPosition(
+        (point) => {
+          const rawSpeed = point.speedKmh / 3.6;
           const smoothedMps = speedSmootherRef.current.add(rawSpeed);
           const currentClass = classifyMovement(smoothedMps);
           const currentKmh = Math.round(smoothedMps * 3.6);
 
           setCurrentSpeedKmh(currentKmh);
           setMovementClass(currentClass);
+          setGpsError(null);
 
           const userCoords = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
+            lat: point.lat,
+            lng: point.lng,
           };
 
           setTrackingState((prevState) => {
@@ -226,14 +223,9 @@ export function useTransitTracker({ onTripCompleted }: UseTransitTrackerOptions 
             return prevState;
           });
         },
-        (err) => {
-          console.warn("GPS watch position warning:", err.message);
-          setGpsError(err.message);
-        },
-        {
-          enableHighAccuracy: true,
-          maximumAge: 10000,
-          timeout: 15000,
+        (message) => {
+          console.warn("GPS watch position warning:", message);
+          setGpsError(message);
         }
       );
     },

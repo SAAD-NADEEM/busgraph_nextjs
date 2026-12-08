@@ -495,7 +495,8 @@ export function StudentDashboardView({
         ))}
       </div>
 
-      {/* ── Commute Rewards Widget (Coins + Cashout Progress) */}
+      {/* ── Commute Rewards Widget (Hidden when rewards are disconnected) */}
+      {onOpenRewards && (
       <div
         style={{
           padding: "14px",
@@ -599,6 +600,7 @@ export function StudentDashboardView({
           </button>
         )}
       </div>
+      )}
 
       {/* ── Route Network Usage Card ────────────── */}
       <div

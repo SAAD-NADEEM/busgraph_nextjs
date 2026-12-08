@@ -10,8 +10,6 @@ import {
 import {
   Map,
   LayoutDashboard,
-  Radio,
-  Coins,
   X,
   LogOut,
   User,
@@ -19,11 +17,8 @@ import {
 } from "lucide-react";
 import { RouteLegendView } from "./RouteLegendSheet";
 import { StudentDashboardView } from "./StudentDashboardSheet";
-import { LiveTrackerView } from "./LiveTrackerSheet";
-import { RewardsWalletView } from "./RewardsWalletSheet";
 import AuthPrompt, { GoogleLogo } from "./AuthPrompt";
 import { useAuth } from "@/context/AuthContext";
-import { fetchUserTransactions } from "@/lib/spottingService";
 import type { RouteData } from "./AllRoutesLayer";
 import type {
   TrackingState,
@@ -58,7 +53,7 @@ import type {
 } from "@/lib/commuteTypes";
 import type { TransitOption } from "@/lib/routeMatcher";
 
-export type MenuTab = "legend" | "dashboard" | "tracker" | "coins";
+export type MenuTab = "legend" | "dashboard";
 
 interface SideMenuSheetProps {
   open: boolean;
@@ -72,9 +67,9 @@ interface SideMenuSheetProps {
   profile: StudentProfile | null;
   trips: CommuteTrip[];
   activeBoarding: ActiveBoardingSession | null;
-  spottings: LiveBusSpotting[];
-  coinBalance: number;
-  transactions: CoinTransaction[];
+  spottings?: LiveBusSpotting[];
+  coinBalance?: number;
+  transactions?: CoinTransaction[];
   selectedOption: TransitOption | null;
   onFocusLocation: (lat: number, lng: number) => void;
   activeTracker?: ActiveTrackingSession | null;
@@ -86,8 +81,6 @@ interface SideMenuSheetProps {
 const TABS: { id: MenuTab; label: string; icon: typeof Map }[] = [
   { id: "legend", label: "Routes", icon: Map },
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { id: "tracker", label: "Live Buses", icon: Radio },
-  { id: "coins", label: "Coins", icon: Coins },
 ];
 
 export default function SideMenuSheet({
@@ -126,17 +119,6 @@ export default function SideMenuSheet({
   } = useAuth();
   const [signingIn, setSigningIn] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [userTransactions, setUserTransactions] = useState<CoinTransaction[]>([]);
-
-  useEffect(() => {
-    if (user?.id) {
-      fetchUserTransactions(user.id).then((txns) => {
-        setUserTransactions(txns);
-      });
-    } else {
-      setUserTransactions([]);
-    }
-  }, [user?.id, dbProfile?.coin_balance]);
 
   const handleGoogleSignIn = async () => {
     try {
@@ -461,38 +443,6 @@ export default function SideMenuSheet({
                       }}
                     />
                   )}
-
-                  {tab.id === "tracker" && spottings.length > 0 && (
-                    <span
-                      style={{
-                        background: "var(--muted)",
-                        color: "var(--foreground)",
-                        border: "1px solid var(--border)",
-                        fontSize: "9px",
-                        fontWeight: 800,
-                        padding: "0 5px",
-                        borderRadius: "999px",
-                      }}
-                    >
-                      {spottings.length}
-                    </span>
-                  )}
-
-                  {tab.id === "coins" && (
-                    <span
-                      style={{
-                        background: "var(--muted)",
-                        color: "var(--foreground)",
-                        border: "1px solid var(--border)",
-                        fontSize: "9px",
-                        fontWeight: 800,
-                        padding: "0 5px",
-                        borderRadius: "999px",
-                      }}
-                    >
-                      {effectiveCoinBalance}
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -524,39 +474,10 @@ export default function SideMenuSheet({
                 profile={effectiveProfile}
                 trips={effectiveTrips}
                 activeTracker={activeTracker}
-                onOpenRewards={() => onTabChange("coins")}
                 onSelectFavoriteRoute={(fav) => {
                   onOpenChange(false);
                   onSelectFavoriteRoute?.(fav);
                 }}
-                dark={dark}
-              />
-            ))}
-
-          {activeTab === "tracker" && (
-            <LiveTrackerView
-              activeBoarding={activeBoarding}
-              spottings={spottings}
-              coinBalance={effectiveCoinBalance}
-              selectedOption={selectedOption}
-              onFocusLocation={onFocusLocation}
-              onSpottingCreated={onSpottingCreated}
-              dark={dark}
-            />
-          )}
-
-          {activeTab === "coins" &&
-            (!isAuthenticated ? (
-              <div style={{ flex: 1, overflowY: "auto", padding: "16px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                <AuthPrompt
-                  featureName="Coins & Rewards"
-                  description="Sign in with Google to claim daily transit rewards, check your balance, and redeem vouchers."
-                />
-              </div>
-            ) : (
-              <RewardsWalletView
-                profile={effectiveProfile}
-                transactions={userTransactions.length > 0 ? userTransactions : transactions}
                 dark={dark}
               />
             ))}
